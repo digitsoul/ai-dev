@@ -1,6 +1,7 @@
 ---
 name: implement-task
 description: 'Gated single-task workflow (bug, feature, or refactor): confirm root cause/plan & seams, red-green TDD, two-axis review, atomic commit. Use for single tasks or /implement-task.'
+argument-hint: "[task description | issue]"
 ---
 # Single-Task Implementation Workflow
 
@@ -22,7 +23,7 @@ Feature ──▶ [2. Explore Codebase] ────▶ [3. Plan & Seams Gate] �
 
 ## Step 2 — Feature / Refactor Path: Explore Codebase
 
-- Inspect project rules (`AGENTS.md`, `ARCHITECTURE_PLAN.md`), existing patterns, types, seams, and test conventions, then proceed to Step 3.
+- Inspect project rules (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `ARCHITECTURE_PLAN.md`—whichever exist), existing patterns, types, seams, and test conventions, then proceed to Step 3.
 
 ## Step 3 — Plan & Testing Seams Gate
 
@@ -50,7 +51,7 @@ Present a concise plan:
 ## Step 5 — Two-Axis Subagent Review, Refactor & Fix
 
 1. Check `git status -s` to ensure no unintended edits.
-2. **If the workspace provides a `code-review` skill** (e.g. `.agents/skills/code-review`), look it up and run it. Otherwise, launch an independent `research` subagent with the task request, approved plan, and changed files to review along **two separate axes** (`CRITICAL`, `IMPORTANT`, `NIT` with file/line refs):
+2. **If a code-review skill is available** (a `code-review` skill in `.claude/skills/` or `.agents/skills/`, or Claude Code's built-in `/code-review`), run it on the task diff. Otherwise, launch an independent read-only review subagent (Claude Code: `Agent` tool, `subagent_type: "Explore"` or a general-purpose agent told to stay read-only; Antigravity: `research` subagent) with the task request, approved plan, and changed files to review along **two separate axes** (`CRITICAL`, `IMPORTANT`, `NIT` with file/line refs):
    - **Spec Axis**: Missing requirements, wrong behavior, or unrequested scope creep.
    - **Standards & Test Quality Axis**: Edge cases, races, state leaks, refactoring/simplification opportunities, repo conventions, and test anti-patterns (implementation-coupled mocks, tautological assertions, missing negative cases).
 3. Fix all `CRITICAL` and `IMPORTANT` findings (plus clean `NIT` refactors), add seam regression tests, and re-run all checks.

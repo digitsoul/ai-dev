@@ -136,12 +136,12 @@ In a framework (React, Vue, Svelte, etc.), keep the exact class names, structure
 
 - **Keyboard**: `1`–`N` jumps to variant; `←`/`→` cycles (wrapping around); `R` replays current variant. Ignore keydowns when focus is inside `<input>`, `<textarea>`, `<select>`, or `[contenteditable]`, or when `metaKey`, `ctrlKey`, or `altKey` is held.
 - **State**: Clicking an item activates it; exactly one button carries `data-active` and `aria-current="true"`, and the highlight slides to match its position and width.
-- **Persistence (portable across `http://`, `file://`, and sandboxed iframes)**: Read initial variant from `?v=2` (or `#v=2` fallback), defaulting to `1`. Persist selection via `history.replaceState` inside a `try/catch`, falling back gracefully to `#v=` or in-memory state when running under `file://` or a sandboxed `srcdoc` iframe (`generative_ui`).
+- **Persistence (portable across `http://`, `file://`, and sandboxed iframes)**: Read initial variant from `?v=2` (or `#v=2` fallback), defaulting to `1`. Persist selection via `history.replaceState` inside a `try/catch`, falling back gracefully to `#v=` or in-memory state when running under `file://` or a sandboxed `srcdoc` iframe (Antigravity `generative_ui`, Claude artifacts).
 - **Re-mount**: Switching or pressing `R` re-mounts the variant cleanly so entrance animations re-run. Initial load positions the highlight without animating (`data-ready` added after first paint).
 
 ## Reference Wiring (Standalone HTML — Safe Everywhere)
 
-Use this verbatim for standalone `.html` prototypes (works in Antigravity `generative_ui`, double-clicked `file://` in Claude Code/Codex, and `http://localhost`). In a framework, preserve the exact contract using framework state, a keyed remount, and a layout effect for highlight measurement.
+Use this verbatim for standalone `.html` prototypes (works in Antigravity `generative_ui`, Claude artifacts, double-clicked `file://` from Claude Code/Codex/Cursor, and `http://localhost`). In a framework, preserve the exact contract using framework state, a keyed remount, and a layout effect for highlight measurement.
 
 ```js
 // `variants` is an array of render functions (returning HTML strings or mounting into `stage`) in picker order.
@@ -177,7 +177,7 @@ function persistVariant(oneBased) {
       return;
     }
   } catch (_) {
-    // Sandboxed iframe (e.g. generative_ui srcdoc) or restricted origin.
+    // Sandboxed iframe (e.g. Antigravity generative_ui or artifact srcdoc) or restricted origin.
   }
   try {
     location.hash = `v=${oneBased}`;

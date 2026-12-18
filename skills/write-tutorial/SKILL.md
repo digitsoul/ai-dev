@@ -1,6 +1,7 @@
 ---
 name: write-tutorial
 description: Write a detailed, step-by-step technical tutorial (Markdown/Obsidian note) from source material such as X/Twitter threads, screenshots, slide images, blog posts, videos, or official docs. Use when the user shares links or images on a topic and asks to "understand the content and write a tutorial/guide", "turn this into a step-by-step guide", or "write a note I can follow step by step".
+argument-hint: "<source URLs | images> [topic/goal]"
 ---
 # Write Tutorial
 
@@ -19,10 +20,13 @@ Turn source material (X posts, screenshot slides, articles, docs) into a verifie
 
 ### 1. Gather and Transcribe the Source
 
-1. **X/Twitter or other web pages with images:** Delegate to the `browser` subagent (Model `flash`) to open each `/photo/N` URL (or scroll the media carousel) and return a **complete transcription** of every slide: headings, bullets, diagrams (nodes + arrows + labels), tables, numbers, code blocks, prompt boxes, footnotes/references, and the post caption. Ask it to report login walls clearly. Verify its claims against `BROWSER_HOST_FACTS`.
+1. **X/Twitter or other web pages with images:** Obtain a **complete transcription** of every slide/image: headings, bullets, diagrams (nodes + arrows + labels), tables, numbers, code blocks, prompt boxes, footnotes/references, and the post caption.
+   - **Antigravity:** delegate to the `browser` subagent (a fast model is fine) to open each `/photo/N` URL (or scroll the media carousel) and transcribe; ask it to report login walls clearly and spot-check its claims.
+   - **Claude Code:** use a browser MCP (e.g., Claude in Chrome) or headless Playwright via Bash if available to open and screenshot each image, then read the screenshots; `WebFetch` (or a `web-fetch` agent) works for text-only pages.
+   - **Login walls / blocked fetches** (common on X): stop and ask the user for screenshots or exported images instead of guessing.
 2. **Images worth keeping** (cover, diagrams, charts): If they can be downloaded, save them into the note folder's `assets/` directory with descriptive kebab-case names (e.g., `assets/gemini4-neon-autoresearch-loop.jpg`) and embed them with relative paths. Otherwise recreate diagrams as Mermaid.
-3. **Blogs/docs:** Read with `google_browse` / `google_search`.
-4. While waiting, run `google_search` in parallel for the topic and the key identifiers (model IDs, API params, CLI flags, prices).
+3. **Blogs/docs:** Read with the harness's page reader (Antigravity: `google_browse`; Claude Code: `WebFetch`).
+4. In parallel, web-search the topic and key identifiers (model IDs, API params, CLI flags, prices) (Antigravity: `google_search`; Claude Code: `WebSearch`; library docs via Context7 if connected).
 
 ### 2. Verify Against Official Documentation
 
@@ -32,7 +36,7 @@ Turn source material (X posts, screenshot slides, articles, docs) into a verifie
 
 ### 3. Inspect the Target Repository Conventions
 
-- Read `AGENTS.md` (or similar) if present and follow it exactly (folder placement, naming, frontmatter, assets, no-commit rules).
+- Read the project rules file(s) (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or similar) if present and follow them exactly (folder placement, naming, frontmatter, assets, no-commit rules).
 - Skim 1–2 existing tutorials in the target folder to match tone, frontmatter fields, and section style.
 - If no fitting folder exists, propose one and ask before creating it.
 

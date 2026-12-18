@@ -45,7 +45,7 @@ Pick the host surface that gives the truest signal:
    - **Sub-shape A — Adjustment inside an existing page (preferred when a real host page exists)**: Mount variants on the real route gated behind `?v=` (or a dev-only check `process.env.NODE_ENV !== 'production'`). Keep the real header, sidebar, auth, and read data so variants are judged against real app density—not an empty vacuum. Stub all write mutations so nothing mutates real data.
    - **Sub-shape B — Isolated dev route (`/prototypes/<slug>`)**: Use for net-new top-level surfaces or standalone components (toast, command palette, pricing card, onboarding step). Put one file per variant plus a small harness file; nothing in production code imports from `/prototypes/`.
 2. **Standalone / no dev server / pre-spec exploration**:
-   - Build **one self-contained `.html` file** (inline CSS/JS, zero bundler/server) and deliver per the Cross-Harness rules in [`SKILL.md`](./SKILL.md): `<artifact_dir>/prototypes/<slug>-ui.html` via `generative_ui` if available, or `.scratch/prototypes/<slug>-ui.html` if not (e.g., Claude Code / Codex).
+   - Build **one self-contained `.html` file** (inline CSS/JS, zero bundler/server) and deliver per the Cross-Harness rules in [`SKILL.md`](./SKILL.md): `<artifact_dir>/prototypes/<slug>-ui.html` via `generative_ui` in Antigravity, or `.scratch/prototypes/<slug>-ui.html` in Claude Code / Codex / other CLIs.
 
 **Harness requirements (all surfaces):**
 - Load [`PICKER.md`](./PICKER.md) and implement its floating pill picker **verbatim** (never restyle it with project tokens; switch to `data-position="top"` only if a variant sits at bottom-center).
@@ -56,7 +56,7 @@ Pick the host surface that gives the truest signal:
 
 Before showing the user:
 1. Run or inspect the harness, flip through **every** variant, trigger its interactions and replay (`R`), and confirm zero JS/console errors.
-2. If browser/DevTools/Playwright tooling is available, verify visually (and screenshot each variant if helpful).
+2. If browser/DevTools/Playwright tooling is available (Antigravity: browser subagent; Claude Code: Playwright via Bash or a browser MCP), verify visually (and screenshot each variant if helpful). Never claim a visual check you did not run.
 
 Present the tradeoff table and **stop — do not pre-pick a favorite**:
 

@@ -1,6 +1,7 @@
 ---
 name: prototype
-description: Build throwaway Logic (self-contained state-machine/reducer HTML sandbox) or UI (radically divergent, high-craft variants behind a live visual picker) prototypes to validate ideas before freezing a spec (/plan-project) or writing production code. Portable across Antigravity (using generative_ui when available) and Claude Code / Codex / CLI agents. Use when testing UX layouts, interaction models, motion, state transitions, or data shapes, or invoking /prototype.
+description: Build throwaway Logic (self-contained state-machine/reducer HTML sandbox) or UI (radically divergent, high-craft variants behind a live visual picker) prototypes to validate ideas before freezing a spec (/plan-project) or writing production code. Portable across Antigravity (generative_ui artifacts) and Claude Code / Codex / CLI agents (self-contained .html files). Use when testing UX layouts, interaction models, motion, state transitions, or data shapes, or invoking /prototype.
+argument-hint: "[description] [xN] | riff <variant> | capture | keep <variant>"
 ---
 # Throwaway Prototype
 
@@ -37,18 +38,18 @@ If a request spans **both** an unvalidated state model and an undecided UI, stat
 2. **Throwaway from day one — never merge prototype shells to `main`.** Prototypes are non-authoritative exploration. Only the **validated verdict and distilled contract** become truth (in `docs/plans/<slug>/PLAN.md`, or rewritten cleanly into production code on `keep`).
 3. **Skip production plumbing, NOT craft.** No unit tests, no real DB writes, no backend mutations, no speculative abstractions. **Never** use that as an excuse for dead buttons, lorem ipsum, broken layouts, or sloppy motion—a sloppy variant teaches nothing about the direction it represents.
 4. **Never leak into production.** Dev-only in-app routes/switchers must be gated off production builds and deleted on `capture`/`keep` (optionally archived on a `prototype/<slug>` branch as primary source).
-5. **Verify before handover.** Check syntax, flip through every variant/walkthrough yourself, and confirm zero runtime/console errors before showing the user. Use browser/DevTools/Playwright tooling if available; never claim visual checks you did not run.
+5. **Verify before handover.** Check syntax, flip through every variant/walkthrough yourself, and confirm zero runtime/console errors before showing the user. Use browser/DevTools/Playwright tooling if available (Antigravity: browser subagent; Claude Code: Playwright via Bash or a browser MCP); never claim visual checks you did not run.
 
 ## 3. Cross-Harness Delivery (Antigravity, Claude Code, Codex, Cursor)
 
 Adapt how standalone HTML prototypes (all Logic prototypes + greenfield/static UI prototypes) and in-app UI prototypes are delivered based on the tools available in your current environment:
 
-| Prototype Surface | When `generative_ui` / HTML Artifacts Are Available *(e.g., Antigravity)* | When No `generative_ui` Is Available *(e.g., Claude Code, Codex, CLI)* |
+| Prototype Surface | Antigravity *(`generative_ui` available)* | Claude Code, Codex, Cursor & other CLIs |
 | :--- | :--- | :--- |
-| **Standalone self-contained HTML** *(Logic Branch & static/greenfield UI)* | Write one self-contained `.html` artifact to `<artifact_dir>/prototypes/<slug>.html` (`UserFacing: true`, `RequestFeedback: false`) following `generative_ui` so it previews directly in the UI. | Write one self-contained `.html` file to `.scratch/prototypes/<slug>.html` (ensure `.scratch/` is in `.gitignore`; if not in a repo, use `./prototypes/<slug>.html` or `/tmp/prototypes/<slug>.html`). Report the exact path and one-liner to open it (`open <path>` on macOS / `xdg-open <path>` on Linux / double-click—zero server required). |
-| **In-app UI prototype** *(Existing repo with dev server — see `UI.md`)* | Mount dev-only route or host-page `?v=` switcher; start dev server as a daemon if needed, verify via browser tooling if available, and provide the preview URL + `?v=` keys. | Mount dev-only route or host-page `?v=` switcher; report the exact dev command and `http://localhost:<port>/...` URL + `?v=` keys (and verify with Playwright/browser MCP if available). |
+| **Standalone self-contained HTML** *(Logic Branch & static/greenfield UI)* | Write one self-contained `.html` artifact to `<artifact_dir>/prototypes/<slug>.html` (`UserFacing: true`, `RequestFeedback: false`) following `generative_ui` so it previews directly in the UI. | Write one self-contained `.html` file to `.scratch/prototypes/<slug>.html` (ensure `.scratch/` is in `.gitignore`; if not in a repo, use `${TMPDIR:-/tmp}/prototypes/<slug>.html`). Verify it headlessly with Playwright if available. Report the exact path and one-liner to open it (`open <path>` on macOS / `xdg-open <path>` on Linux / `start <path>` on Windows / double-click—zero server required). In Claude Code cloud/desktop sessions, also send or render the file to the user if a file-sharing tool exists. |
+| **In-app UI prototype** *(Existing repo with dev server — see `UI.md`)* | Mount dev-only route or host-page `?v=` switcher; start dev server as a daemon if needed, verify via browser tooling if available, and provide the preview URL + `?v=` keys. | Mount dev-only route or host-page `?v=` switcher; start the dev server in the background (Claude Code: Bash `run_in_background`), verify with Playwright/browser MCP if available, and report the exact dev command, `http://localhost:<port>/...` URL, and `?v=` keys. |
 
-> **Portability guard:** Standalone `.html` files must have **zero external build steps or server dependencies** and must work identically under `http://`, double-clicked `file://`, and sandboxed `srcdoc` iframes (see the safe URL/hash fallback in [`PICKER.md`](./PICKER.md)).
+> **Portability guard:** Standalone `.html` files must have **zero external build steps or server dependencies** and must work identically under `http://`, double-clicked `file://`, and sandboxed `srcdoc` iframes (Antigravity `generative_ui`, Claude artifacts) (see the safe URL/hash fallback in [`PICKER.md`](./PICKER.md)).
 
 ## 4. Handoff & Next Steps
 

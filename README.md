@@ -65,5 +65,34 @@ npx skills add digitsoul/ai-dev --skill plan-project
 ### Manual Copy (Global or Per-Repo)
 Clone this repository and copy the desired folder(s) from `skills/` into your agent's skills directory:
 - **Claude Code:** `~/.claude/skills/` (global) or `.claude/skills/` (per-repo)
-- **Antigravity:** `~/.gemini/skills/` (global) or `.agents/skills/` (per-repo)
+- **Antigravity:** `~/.gemini/config/skills/` (global; older builds use `~/.gemini/antigravity/skills/`) or `.agents/skills/` (per-repo; legacy `.agent/skills/` is still read)
 - **Codex:** `~/.codex/skills/` (global) or `.agents/skills/` (per-repo)
+
+Each skill folder is self-contained (no cross-folder file references), so you can install any subset.
+
+## Harness Compatibility
+
+The skills are written in harness-neutral terms, with short **Harness Notes** inside the skills that need tool-specific instructions:
+
+| Concept | Claude Code | Antigravity |
+| :--- | :--- | :--- |
+| Read-only exploration / review subagent | `Agent` tool, `subagent_type: "Explore"` | `research` subagent |
+| Worker subagent (same model, fresh context) | `Agent` tool, general-purpose, `run_in_background: true` | `self` subagent, `Model: "inherit"` |
+| Follow-up message to a worker | `SendMessage` | `send_message` |
+| Web search / page read | `WebSearch` / `WebFetch` | `google_search` / `google_browse` |
+| Visual page/image reading | Playwright or a browser MCP | `browser` subagent |
+| File-editing tools | `Edit` / `Write` / `NotebookEdit` | `replace_file_content` / `write_to_file` |
+| `<scratch_dir>` (never committed) | `.scratch/` (git-ignored) | `<artifact_dir>/scratch` |
+| HTML prototype delivery | `.scratch/prototypes/<slug>.html` + open command | `generative_ui` artifact |
+| Project rules files | `CLAUDE.md`, `AGENTS.md` | `GEMINI.md`, `AGENTS.md` |
+| Bundled-script directory (`<SKILL_DIR>`) | `${CLAUDE_SKILL_DIR}` | folder the skill was loaded from |
+
+Claude Code also reads the optional `argument-hint` (slash-command autocomplete) and `disable-model-invocation` frontmatter fields. `implement-tasks` and `push-to-cloudflare` set `disable-model-invocation: true`, so Claude Code runs them only when you type the command. Other harnesses ignore these fields.
+
+## Validation
+
+`scripts/validate-skills.mjs` (run in CI on every push and PR) checks that each `skills/<name>/SKILL.md` has valid `name`/`description` frontmatter with `name` matching its folder, that relative links resolve, that the README catalog lists every skill, and that no unmapped harness-specific term (e.g., `<artifact_dir>` or `self` subagent) appears outside a mapping table.
+
+```bash
+node scripts/validate-skills.mjs
+```

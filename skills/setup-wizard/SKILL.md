@@ -1,6 +1,7 @@
 ---
 name: setup-wizard
 description: Generate an interactive bash setup script that walks a human through manual steps (infra, third-party dashboards, .env, GitHub CI secrets, or cutovers). Use for manual setup flows or /setup-wizard.
+argument-hint: "[procedure to script]"
 ---
 # Interactive Setup Wizard Generator
 

@@ -1,6 +1,7 @@
 ---
 name: diagnosing-bugs
 description: 'Disciplined debugging loop for hard, flaky, or performance bugs: build a red feedback loop, minimize, hypothesize, instrument, fix, and clean up. Use for tough bugs or /diagnosing-bugs.'
+argument-hint: "[bug symptom]"
 ---
 # Diagnosing Bugs
 
