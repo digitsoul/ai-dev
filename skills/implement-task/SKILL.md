@@ -23,7 +23,7 @@ Feature ──▶ [2. Explore Codebase] ────▶ [3. Plan & Seams Gate] �
 
 ## Step 2 — Feature / Refactor Path: Explore Codebase
 
-- Inspect project rules (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `ARCHITECTURE_PLAN.md`—whichever exist), existing patterns, types, seams, and test conventions, then proceed to Step 3.
+- Inspect project context (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`, `docs/ARCHITECTURE.md` (legacy: `ARCHITECTURE_PLAN.md`), `docs/GLOSSARY.md`, `docs/decisions/`, `README`—whichever exist), existing patterns, types, seams, and test conventions, then proceed to Step 3.
 
 ## Step 3 — Plan & Testing Seams Gate
 
@@ -31,7 +31,7 @@ Present a concise plan:
 - **Target Files**: Existing links + new files to create.
 - **Approach**: Concrete changes and edge cases (consult `/codebase-design` if designing or reshaping module interfaces).
 - **Testing Seams**: Public boundary/interface(s) where tests observe behavior (prefer highest/fewest existing public seams), with a one-line note on what each catches and skips.
-- **Verification**: Exact test, lint/vet, typecheck, and build commands.
+- **Verification**: Exact test, lint/vet, typecheck, and build commands (prefer the `check` / `e2e` / `build` verification contract in `AGENTS.md`).
 - **Open Choices** *(if any)*: Genuine UX or design tradeoffs.
 
 **STOP** — do not modify any files until the user approves.
@@ -51,7 +51,12 @@ Present a concise plan:
 ## Step 5 — Two-Axis Subagent Review, Refactor & Fix
 
 1. Check `git status -s` to ensure no unintended edits.
-2. **If a code-review skill is available** (a `code-review` skill in `.claude/skills/` or `.agents/skills/`, or Claude Code's built-in `/code-review`), run it on the task diff. Otherwise, launch an independent read-only review subagent (Claude Code: `Agent` tool, `subagent_type: "Explore"` or a general-purpose agent told to stay read-only; Antigravity: `research` subagent) with the task request, approved plan, and changed files to review along **two separate axes** (`CRITICAL`, `IMPORTANT`, `NIT` with file/line refs):
+2. **Two-axis review of the task diff.** Pick the reviewer in this order:
+   1. **Project-defined review**: a `code-review` skill in `.claude/skills/` or `.agents/skills/`, or review rules in `AGENTS.md`—instruct the reviewer to follow it.
+   2. **Harness-provided reviewer**: Claude Code's built-in `/code-review` skill, or Antigravity's code-review agent.
+   3. **Fallback**: an independent read-only review subagent (Claude Code: `Agent` tool, `subagent_type: "Explore"` or a general-purpose agent told to stay read-only; Antigravity: `research` subagent) using the rubric below.
+
+   Options 1–2 cover the **Standards** axis only—they do not know the task spec. **Always run the Spec axis yourself** (or via a separate fallback subagent) against the approved plan / acceptance criteria. Classify findings as `CRITICAL`, `IMPORTANT`, `NIT` with file/line refs:
    - **Spec Axis**: Missing requirements, wrong behavior, or unrequested scope creep.
    - **Standards & Test Quality Axis**: Edge cases, races, state leaks, refactoring/simplification opportunities, repo conventions, and test anti-patterns (implementation-coupled mocks, tautological assertions, missing negative cases).
 3. Fix all `CRITICAL` and `IMPORTANT` findings (plus clean `NIT` refactors), add seam regression tests, and re-run all checks.
@@ -59,6 +64,7 @@ Present a concise plan:
 ## Step 6 — Atomic Local Commit (If Git-Managed)
 
 - If inside a git repo, stage **only** task files (`git add <paths>`, never `git add -A`) and commit locally with a clear message. Never push unless asked.
+- **Commit title**: `<type>(M<N>/T<NN>): <summary>` when the task comes from a task DAG (e.g., `feat(M2/T03): add invoice export`), so `/implement-tasks` and `/project-status` can rebuild progress from `git log`; otherwise `<type>: <summary>` following repo style.
 
 ## Step 7 — Final Summary
 

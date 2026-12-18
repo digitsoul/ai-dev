@@ -28,12 +28,12 @@ Build Plan Milestone / Spec / Conversation ──▶ [1. Explore & Gate Prereqs]
     - Check `External / Manual` prerequisites: if any `[manual → /setup-wizard]` item is not yet provisioned, flag it and offer `/setup-wizard` (or confirm it is already ready).
     - Surface any `Risks & open decisions` listed on the milestone and resolve those needed to slice tasks cleanly (if a risky UI layout or state machine is still fuzzy, offer `/prototype` first).
 - **Standalone Spec / Conversation**: Read the full spec/doc if provided; from conversation, synthesize decided points directly and ask only about genuine scope ambiguities.
-- Read project rules/architecture docs first (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`—whichever exist—`ARCHITECTURE_PLAN.md`, `README`, glossary/ADRs) so task vocabulary matches the repo. If `PLAN.md` contradicts actual `main` code, flag the discrepancy explicitly.
+- Read project context (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`, `docs/ARCHITECTURE.md` (legacy: `ARCHITECTURE_PLAN.md`), `docs/GLOSSARY.md`, `docs/decisions/`, `README`—whichever exist) first so task vocabulary matches the repo (use `docs/GLOSSARY.md` terms in task titles). If `PLAN.md` contradicts actual `main` code, flag the discrepancy explicitly.
 - Inspect affected modules to identify:
   - **Existing testing seams** (public APIs, HTTP handlers, CLI entrypoints, UI shells)
   - **Prefactoring opportunities** (*"Make the change easy, then make the easy change"*)
   - **Shared hotspot files** (routers, registries, migrations/schemas, lockfiles) that constrain parallelism
-  - **Project verification & E2E commands**
+  - **Project verification & E2E commands**: take them from the verification contract in `AGENTS.md` (`check` / `e2e` / `build`). If missing, add an early prefactor task that establishes them (and suggest `/project-context init`).
 
 ## 2. Spec Context & Testing Seams
 
@@ -80,7 +80,8 @@ Use the template below (keep `Owned area` as a lightweight hint for parallel wor
 - **Testing Seams:** <highest public seams to test at>
 - **Key Decisions:** <key architectural, schema, or contract decisions>
 - **Out of Scope:** <explicit exclusions and milestone deferrals>
-- **E2E Verification:** `<full E2E / test commands and milestone exit gate>`
+- **E2E Verification:** `<check / e2e / build commands from AGENTS.md + milestone exit gate>`
+- **Commit tag:** `(M<N>/T<NN>)` — every task commit is titled `<type>(M<N>/T<NN>): <summary>` so progress can be rebuilt from `git log`
 
 ## Dependency Graph & Waves
 ```mermaid
@@ -101,7 +102,7 @@ flowchart LR
 
 ### T01: <Task Title>
 - **Type:** `feature` | `bug` | `refactor`
-- **Status:** `ready` | `blocked`
+- **Status:** `ready` | `blocked` | `done (<commit-sha>)` *(set to `done` by `/implement-tasks` as each task merges)*
 - **Blocked by:** None (can start immediately) | `T01 (logical | shared-hotspot: <reason>)`
 - **Owned area:** `<module/dir or expected files>`
 - **What to build:** <end-to-end behavior from the user/system perspective>

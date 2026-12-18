@@ -1,47 +1,63 @@
 # ai-dev
 
-Personal collection of portable AI engineering skills following the standard [`agentskills.io`](https://agentskills.io) `skills/<name>/SKILL.md` format—compatible with **Antigravity**, **Claude Code**, **Codex**, and **Cursor**.
+Personal collection of portable AI engineering skills following the standard [`agentskills.io`](https://agentskills.io) `skills/<name>/SKILL.md` format—compatible with **Claude Code**, **Antigravity**, **Codex**, and **Cursor**.
 
 ## Core Delivery Workflow
 
 ```text
-Discussion / Spec / Docs
-  ├── (optional) /prototype      ──▶ Throwaway Logic sandbox or divergent UI variants (off main)
+Idea / Discussion / Spec / Docs
+  ├── (too raw?) grilling interview inside /plan-project   ──▶ settled goal, architecture & scope
+  ├── (optional) /prototype                                ──▶ throwaway Logic sandbox or UI variants (never merged)
   ▼
-/plan-project                    ──▶ docs/plans/<slug>/PLAN.md (Single Source of Truth)
-  ├── (if manual prereqs) /setup-wizard
+/plan-project                    ──▶ docs/plans/<slug>/PLAN.md   (spec, milestones, backlog: single source of truth)
+  ├── (new/unknown repo) /project-context init  ──▶ AGENTS.md, CLAUDE.md, docs/ARCHITECTURE.md, GLOSSARY, decisions
+  ├── (manual prereqs)   /setup-wizard
   ▼  (one milestone at a time)
-/plan-tasks <PLAN.md> [M#]       ──▶ docs/plans/<slug>/tasks/M<N>-tasks.md (Task DAG)
+/plan-tasks <PLAN.md> [M#]       ──▶ docs/plans/<slug>/tasks/M<N>-tasks.md   (task DAG)
   ▼
-/implement-tasks <M#-tasks.md>   ──▶ Integration branch + parallel worktrees (/implement-task)
-                                     + atomic PLAN.md status update → PR → CI → Merge
+/implement-tasks <M#-tasks.md>   ──▶ feat/<slug> branch + parallel worktrees (/implement-task per task)
+                                     → two-axis review → full E2E → /project-context sync
+                                     → PLAN.md marked done → single push → PR → CI → merge
+  ▼
+/project-status                  ──▶ where are we? drift, blockers, backlog → one next command
 ```
+
+Supporting loops: `/diagnosing-bugs` for hard bugs, `/codebase-design audit` for what to refactor next, `/confirm-diffs` when you want to approve every edit, and `/git-commit-and-push` / `/push-to-cloudflare` for shipping outside the milestone flow.
+
+**Conventions shared by all skills**
+- **Truth hierarchy**: code on `main` > `PLAN.md` > task files > scratch. Scratch (`.scratch/` in Claude Code, `<artifact_dir>/scratch` in Antigravity) is never committed.
+- **Verification contract**: each project defines `check`, `e2e`, and `build` commands in `AGENTS.md`; every skill runs those instead of guessing.
+- **Git is the progress record**: task commits are titled `<type>(M<N>/T<NN>): <summary>`, so interrupted runs resume from `git log` + the task file.
+- **GitHub is for version control only**: no GitHub Issues. Bugs and ideas go into the plan's `Backlog` via chat.
+- **Approval gates**: every skill that writes files or ships stops for your approval first.
 
 ## Skills Catalog
 
-### Product Design & Planning
-| Skill | Summary |
-| :--- | :--- |
-| [`prototype`](./skills/prototype/SKILL.md) | Build throwaway Logic (interactive state-machine/reducer HTML sandbox) or UI (radically divergent, high-craft variants behind a fixed visual picker) prototypes before locking a spec or writing production code. |
-| [`plan-project`](./skills/plan-project/SKILL.md) | Synthesize a product/technical discussion, spec files, prototypes, or external docs into a finalized Spec & Milestone Build Plan (`docs/plans/<slug>/PLAN.md`), or revise an existing plan mid-project. |
-| [`plan-tasks`](./skills/plan-tasks/SKILL.md) | Break a build-plan milestone, spec, or conversation into a dependency-ordered vertical-slice task DAG (`docs/plans/<slug>/tasks/M<N>-tasks.md` or `docs/tasks/<slug>.md`). |
-| [`codebase-design`](./skills/codebase-design/SKILL.md) | Shared discipline for deep modules, minimal interfaces, and clean testing seams (`DESIGN-IT-TWICE.md`, `DEEPENING.md`). |
+### Planning & Design
+| Skill | What it does | Typical use case |
+| :--- | :--- | :--- |
+| [`plan-project`](./skills/plan-project/SKILL.md) | Turns a discussion, spec files, prototypes, or docs into `docs/plans/<slug>/PLAN.md`: spec, key decisions, verification contract, vertical milestones (M1 = walking skeleton), and a backlog. Runs a grilling interview (an installed `grill-me`/`grilling` skill, or the bundled [`GRILLING.md`](./skills/plan-project/GRILLING.md)) when the idea is too raw. Revise mode updates upcoming milestones and triages the backlog. | *"We've talked through a habit-tracker app. Write the build plan."* → `/plan-project`. Later: *"Add CSV export to the backlog"* or *"Re-plan M4 after what we learned"*. |
+| [`prototype`](./skills/prototype/SKILL.md) | Builds throwaway prototypes that answer one design question: a Logic sandbox (state machine/reducer with edge-case walkthroughs) or 3–5 radically different UI variants behind a keyboard picker. `capture` copies the verdict into `PLAN.md`; `keep` promotes a variant into production code. | *"Not sure how the onboarding flow should feel"* → `/prototype onboarding step x4`, pick a variant, then `/prototype capture`. |
+| [`plan-tasks`](./skills/plan-tasks/SKILL.md) | Breaks one milestone (or a standalone spec) into a dependency-ordered DAG of vertical-slice tasks with owned areas, blocking edges, parallel waves, and acceptance criteria, written to `docs/plans/<slug>/tasks/M<N>-tasks.md`. | *"M2 is next"* → `/plan-tasks docs/plans/habits/PLAN.md M2`, approve the task graph. |
+| [`codebase-design`](./skills/codebase-design/SKILL.md) | Design discipline for deep modules, small interfaces, and clean testing seams. **Audit mode** finds and ranks refactoring candidates (shallow modules, leaky interfaces, churn/bug hotspots) and hands the chosen one to `/implement-task` or `/plan-tasks`. | *"The billing code keeps breaking—what should we refactor?"* → `/codebase-design audit src/billing`. |
+| [`project-context`](./skills/project-context/SKILL.md) | `init` creates the repo's agent context: `AGENTS.md` (rules + verification contract), a `CLAUDE.md` pointer, `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/decisions/`, and recommends skills and best-practice guidance for the stack. `sync` updates these after each milestone (run automatically by `/implement-tasks`). | Starting on an existing repo → `/project-context init`; after a big manual refactor → `/project-context sync`. |
 
 ### Implementation & Debugging
-| Skill | Summary |
-| :--- | :--- |
-| [`implement-tasks`](./skills/implement-tasks/SKILL.md) | Execute a task DAG on an integration branch (sequential + parallel git worktrees via `/implement-task`), update originating `PLAN.md` milestone status atomically, run E2E checks, and gate PR/CI/merge. |
-| [`implement-task`](./skills/implement-task/SKILL.md) | Gated single-task workflow (bug, feature, or refactor): confirm root cause/plan & seams, red–green TDD, two-axis review, and atomic commit. |
-| [`diagnosing-bugs`](./skills/diagnosing-bugs/SKILL.md) | Disciplined debugging loop for hard, flaky, or performance bugs: build a red repro loop, minimize, hypothesize, instrument, fix, and clean up. |
-| [`confirm-diffs`](./skills/confirm-diffs/SKILL.md) | Require presenting proposed file diffs and waiting for explicit approval before creating, modifying, renaming, or deleting any file. |
+| Skill | What it does | Typical use case |
+| :--- | :--- | :--- |
+| [`implement-tasks`](./skills/implement-tasks/SKILL.md) | Delivers a whole task DAG on a `feat/<slug>` branch: runs independent tasks in parallel git worktrees via `/implement-task`, records progress in git, resumes interrupted runs, reviews (project → harness → fallback reviewer, plus a spec check), runs full E2E, syncs project context, marks the milestone done, then—after your OK—pushes once, opens the PR, waits for CI, and merges. *Manual-only in Claude Code.* | `/implement-tasks docs/plans/habits/tasks/M2-tasks.md`. If the session dies, rerun the same command to resume. |
+| [`implement-task`](./skills/implement-task/SKILL.md) | One bug fix, feature, or refactor with gates: confirm root cause or plan and testing seams → red–green TDD → two-axis review → one tagged local commit. | *"The date picker shows the wrong week on Sundays—fix it"* → `/implement-task`. |
+| [`diagnosing-bugs`](./skills/diagnosing-bugs/SKILL.md) | Six-phase loop for hard, flaky, or performance bugs: build a fast failing repro, minimize, rank hypotheses, instrument with tagged logs, fix with a regression test, clean up. | *"Checkout fails about 1 in 20 times in CI"* → `/diagnosing-bugs`. |
+| [`confirm-diffs`](./skills/confirm-diffs/SKILL.md) | Requires showing the exact diff and waiting for explicit approval before any file is created, changed, moved, or deleted. | Sensitive repo or unfamiliar change: *"Use /confirm-diffs for this session."* |
 
-### Operations, Deployment & Docs
-| Skill | Summary |
-| :--- | :--- |
-| [`setup-wizard`](./skills/setup-wizard/SKILL.md) | Generate an interactive bash setup script (`template.sh`) that walks a human through manual steps (infra, third-party dashboards, `.env`, GitHub CI secrets, or cutovers). |
-| [`git-commit-and-push`](./skills/git-commit-and-push/SKILL.md) | Stage and commit changes, sync with the remote branch (pull/rebase), resolve conflicts, and push to GitHub. |
-| [`push-to-cloudflare`](./skills/push-to-cloudflare/SKILL.md) | Deploy static-asset or Worker web projects to Cloudflare Workers with preflight checks and Preview URL verification before publishing to production. |
-| [`write-tutorial`](./skills/write-tutorial/SKILL.md) | Write a detailed, step-by-step technical tutorial (Markdown/Obsidian note) from threads, screenshots, docs, posts, or videos. |
+### Status, Operations & Docs
+| Skill | What it does | Typical use case |
+| :--- | :--- | :--- |
+| [`project-status`](./skills/project-status/SKILL.md) | Read-only snapshot: milestone status per plan, in-flight runs and how to resume them, blockers, plan-vs-git drift, backlog size, context health, and exactly one recommended next command. | Monday morning: *"Where are we?"* → `/project-status`. |
+| [`setup-wizard`](./skills/setup-wizard/SKILL.md) | Generates an interactive bash script that walks you through manual steps an agent can't do: third-party dashboards, API keys into `.env`, GitHub CI secrets, one-off cutovers. | M3 needs a Stripe key and an OAuth app → `/setup-wizard`, then run the script yourself. |
+| [`git-commit-and-push`](./skills/git-commit-and-push/SKILL.md) | Stages and commits everything, pulls with rebase, resolves conflicts, and pushes (adds `[skip ci]` for docs-only commits on `main`; never force-pushes). | Quick docs or notes edits outside the milestone flow → *"commit and push"*. |
+| [`push-to-cloudflare`](./skills/push-to-cloudflare/SKILL.md) | Deploys static sites or Workers to Cloudflare: preflight checks → staged preview version with a live Preview URL → promote to production only after your confirmation. *Manual-only in Claude Code.* | After a milestone merges → `/push-to-cloudflare`, check the Preview URL, confirm publish. |
+| [`write-tutorial`](./skills/write-tutorial/SKILL.md) | Turns threads, slides, posts, videos, or docs into a long, verified, copy-pasteable step-by-step tutorial note (Markdown/Obsidian). | *"Turn this X thread about agent token savings into a tutorial note."* |
 
 ## Installation
 
@@ -84,7 +100,9 @@ The skills are written in harness-neutral terms, with short **Harness Notes** in
 | File-editing tools | `Edit` / `Write` / `NotebookEdit` | `replace_file_content` / `write_to_file` |
 | `<scratch_dir>` (never committed) | `.scratch/` (git-ignored) | `<artifact_dir>/scratch` |
 | HTML prototype delivery | `.scratch/prototypes/<slug>.html` + open command | `generative_ui` artifact |
-| Project rules files | `CLAUDE.md`, `AGENTS.md` | `GEMINI.md`, `AGENTS.md` |
+| Project rules files | `CLAUDE.md` containing `@AGENTS.md` (rules live in `AGENTS.md`) | `AGENTS.md` (optional `GEMINI.md` for overrides) |
+| Code reviewer (after any project-defined review skill) | built-in `/code-review` | built-in code-review agent |
+| Requirements interview | installed `grill-me`/`grilling` skill, else bundled `GRILLING.md` | same |
 | Bundled-script directory (`<SKILL_DIR>`) | `${CLAUDE_SKILL_DIR}` | folder the skill was loaded from |
 
 Claude Code also reads the optional `argument-hint` (slash-command autocomplete) and `disable-model-invocation` frontmatter fields. `implement-tasks` and `push-to-cloudflare` set `disable-model-invocation: true`, so Claude Code runs them only when you type the command. Other harnesses ignore these fields.
@@ -96,3 +114,7 @@ Claude Code also reads the optional `argument-hint` (slash-command autocomplete)
 ```bash
 node scripts/validate-skills.mjs
 ```
+
+## Credits
+
+- [`skills/plan-project/GRILLING.md`](./skills/plan-project/GRILLING.md) is a vendored copy of the [`grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md) skill by Matt Pocock (MIT License; notice kept in the file), pinned to commit `349eb10`.
