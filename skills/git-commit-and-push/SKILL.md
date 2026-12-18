@@ -24,6 +24,7 @@ Safely stage and commit all local changes, synchronize with the remote repositor
      - Check if the branch has unpushed local commits (`git status -sb` shows `ahead`). If so, skip Step 2 and proceed to Step 3.
      - Otherwise, inform the user that the working tree is clean and already up-to-date, then stop.
    - **Sensitive or unwanted files**: Scan untracked/modified files for secrets (`.env`, credentials, private keys, tokens) or unintended artifacts. Warn the user and ask before staging if anything looks sensitive.
+   - **Secret scan (after staging in Step 2)**: run the secrets check from `/security-check` on staged changes—`gitleaks git --staged --redact --no-banner` if installed, else its fallback pattern search. If anything is found, unstage it, show the redacted finding, and ask the user before continuing.
 
 ### 2. Stage and Commit Local Changes
 

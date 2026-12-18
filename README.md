@@ -16,13 +16,15 @@ Idea / Discussion / Spec / Docs
 /plan-tasks <PLAN.md> [M#]       ──▶ docs/plans/<slug>/tasks/M<N>-tasks.md   (task DAG)
   ▼
 /implement-tasks <M#-tasks.md>   ──▶ feat/<slug> branch + parallel worktrees (/implement-task per task)
-                                     → two-axis review → full E2E → /project-context sync
+                                     → spec + code + security review → full E2E → /project-context sync
                                      → PLAN.md marked done → single push → PR → CI → merge
+  ▼
+/lessons-learned M<N>            ──▶ evidence-based lessons → AGENTS.md / PLAN.md / skill feedback
   ▼
 /project-status                  ──▶ where are we? drift, blockers, backlog → one next command
 ```
 
-Supporting loops: `/diagnosing-bugs` for hard bugs, `/codebase-design audit` for what to refactor next, `/confirm-diffs` when you want to approve every edit, and `/git-commit-and-push` / `/push-to-cloudflare` for shipping outside the milestone flow.
+Supporting loops: `/security-check` before shipping (also run automatically by `/implement-tasks`), `/diagnosing-bugs` for hard bugs, `/codebase-design audit` for what to refactor next, `/confirm-diffs` when you want to approve every edit, and `/git-commit-and-push` / `/push-to-cloudflare` for shipping outside the milestone flow.
 
 **Conventions shared by all skills**
 - **Truth hierarchy**: code on `main` > `PLAN.md` > task files > scratch. Scratch (`.scratch/` in Claude Code, `<artifact_dir>/scratch` in Antigravity) is never committed.
@@ -47,12 +49,14 @@ Supporting loops: `/diagnosing-bugs` for hard bugs, `/codebase-design audit` for
 | :--- | :--- | :--- |
 | [`implement-tasks`](./skills/implement-tasks/SKILL.md) | Delivers a whole task DAG on a `feat/<slug>` branch: runs independent tasks in parallel git worktrees via `/implement-task`, records progress in git, resumes interrupted runs, reviews (project → harness → fallback reviewer, plus a spec check), runs full E2E, syncs project context, marks the milestone done, then—after your OK—pushes once, opens the PR, waits for CI, and merges. *Manual-only in Claude Code.* | `/implement-tasks docs/plans/habits/tasks/M2-tasks.md`. If the session dies, rerun the same command to resume. |
 | [`implement-task`](./skills/implement-task/SKILL.md) | One bug fix, feature, or refactor with gates: confirm root cause or plan and testing seams → red–green TDD → two-axis review → one tagged local commit. | *"The date picker shows the wrong week on Sundays—fix it"* → `/implement-task`. |
+| [`security-check`](./skills/security-check/SKILL.md) | Security review that works the same in every harness: installed scanners (secrets via `gitleaks`, vulnerable dependencies via `osv-scanner`/ecosystem auditors, risky patterns via `semgrep`), then a reviewer (project-defined → Claude Code `/security-review` → bundled [`CHECKLIST.md`](./skills/security-check/CHECKLIST.md)), then the milestone's security considerations. Critical/high findings block shipping unless recorded in `docs/security/accepted-risks.md` with a reason and expiry. | Milestone adds login and file uploads → `/implement-tasks` runs it in Phase 4; or manually: `/security-check full` on a repo you just adopted. |
 | [`diagnosing-bugs`](./skills/diagnosing-bugs/SKILL.md) | Six-phase loop for hard, flaky, or performance bugs: build a fast failing repro, minimize, rank hypotheses, instrument with tagged logs, fix with a regression test, clean up. | *"Checkout fails about 1 in 20 times in CI"* → `/diagnosing-bugs`. |
 | [`confirm-diffs`](./skills/confirm-diffs/SKILL.md) | Requires showing the exact diff and waiting for explicit approval before any file is created, changed, moved, or deleted. | Sensitive repo or unfamiliar change: *"Use /confirm-diffs for this session."* |
 
 ### Status, Operations & Docs
 | Skill | What it does | Typical use case |
 | :--- | :--- | :--- |
+| [`lessons-learned`](./skills/lessons-learned/SKILL.md) | Looks back at a shipped milestone using evidence (tagged commits, PR review comments, the `PLAN.md` delivery record and its friction summary), writes `docs/lessons/M<N>.md`, and routes each lesson to `AGENTS.md`, the plan, or a skill change proposal in `docs/lessons/skill-feedback.md`. In this repo, `improve-skills` mode turns repeated feedback (2+ milestones, or one incident) into approved skill updates logged in [`CHANGELOG.md`](./CHANGELOG.md). | After M3 ships with three CI fix attempts → `/lessons-learned M3`; later, in this repo → `/lessons-learned improve-skills <path>/docs/lessons/skill-feedback.md`. |
 | [`project-status`](./skills/project-status/SKILL.md) | Read-only snapshot: milestone status per plan, in-flight runs and how to resume them, blockers, plan-vs-git drift, backlog size, context health, and exactly one recommended next command. | Monday morning: *"Where are we?"* → `/project-status`. |
 | [`setup-wizard`](./skills/setup-wizard/SKILL.md) | Generates an interactive bash script that walks you through manual steps an agent can't do: third-party dashboards, API keys into `.env`, GitHub CI secrets, one-off cutovers. | M3 needs a Stripe key and an OAuth app → `/setup-wizard`, then run the script yourself. |
 | [`git-commit-and-push`](./skills/git-commit-and-push/SKILL.md) | Stages and commits everything, pulls with rebase, resolves conflicts, and pushes (adds `[skip ci]` for docs-only commits on `main`; never force-pushes). | Quick docs or notes edits outside the milestone flow → *"commit and push"*. |
@@ -103,6 +107,7 @@ The skills are written in harness-neutral terms, with short **Harness Notes** in
 | Project rules files | `CLAUDE.md` containing `@AGENTS.md` (rules live in `AGENTS.md`) | `AGENTS.md` (optional `GEMINI.md` for overrides) |
 | Code reviewer (after any project-defined review skill) | built-in `/code-review` | built-in code-review agent |
 | Requirements interview | installed `grill-me`/`grilling` skill, else bundled `GRILLING.md` | same |
+| Security reviewer (after scanners and any project-defined review) | built-in `/security-review` | bundled `CHECKLIST.md` via a review subagent |
 | Bundled-script directory (`<SKILL_DIR>`) | `${CLAUDE_SKILL_DIR}` | folder the skill was loaded from |
 
 Claude Code also reads the optional `argument-hint` (slash-command autocomplete) and `disable-model-invocation` frontmatter fields. `implement-tasks` and `push-to-cloudflare` set `disable-model-invocation: true`, so Claude Code runs them only when you type the command. Other harnesses ignore these fields.
@@ -114,6 +119,10 @@ Claude Code also reads the optional `argument-hint` (slash-command autocomplete)
 ```bash
 node scripts/validate-skills.mjs
 ```
+
+## Ideas to Build
+
+Parked ideas (e.g., enforced approval gates via hooks and branch protection) are designed in [`docs/ideas-to-build.md`](./docs/ideas-to-build.md).
 
 ## Credits
 

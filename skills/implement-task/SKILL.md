@@ -59,7 +59,8 @@ Present a concise plan:
    Options 1–2 cover the **Standards** axis only—they do not know the task spec. **Always run the Spec axis yourself** (or via a separate fallback subagent) against the approved plan / acceptance criteria. Classify findings as `CRITICAL`, `IMPORTANT`, `NIT` with file/line refs:
    - **Spec Axis**: Missing requirements, wrong behavior, or unrequested scope creep.
    - **Standards & Test Quality Axis**: Edge cases, races, state leaks, refactoring/simplification opportunities, repo conventions, and test anti-patterns (implementation-coupled mocks, tautological assertions, missing negative cases).
-3. Fix all `CRITICAL` and `IMPORTANT` findings (plus clean `NIT` refactors), add seam regression tests, and re-run all checks.
+3. **Security axis (when relevant)**: if the task touches auth, permissions, user data, payments, secrets, file uploads, or other untrusted input, run `/security-check diff <base>` (scanners + security reviewer). Treat its `CRITICAL`/`HIGH` findings as `CRITICAL`.
+4. Fix all `CRITICAL` and `IMPORTANT` findings (plus clean `NIT` refactors), add seam regression tests, and re-run all checks.
 
 ## Step 6 — Atomic Local Commit (If Git-Managed)
 
@@ -68,4 +69,4 @@ Present a concise plan:
 
 ## Step 7 — Final Summary
 
-Report concisely with clickable links: (1) changed/created files, commit SHA, and Step 5 review fixes; (2) exact verification commands and pass/fail counts.
+Report concisely with clickable links: (1) changed/created files, commit SHA, and Step 5 review fixes; (2) exact verification commands and pass/fail counts; (3) **friction** worth remembering, if any (plan rejected or corrected at a gate, unexpected rework, critical review findings)—`/implement-tasks` copies it into its run notes for `/lessons-learned`.
