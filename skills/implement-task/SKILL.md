@@ -1,0 +1,64 @@
+---
+name: implement-task
+description: 'Gated single-task workflow (bug, feature, or refactor): confirm root cause/plan & seams, red-green TDD, two-axis review, atomic commit. Use for single tasks or /implement-task.'
+---
+# Single-Task Implementation Workflow
+
+Follow this gated 7-step workflow for any individual bug fix, feature, or refactor. Never skip a user-approval gate unless the user combines steps (or `/implement-tasks` invokes this skill in Autonomous mode after master DAG approval, which satisfies Steps 1 & 3).
+
+```text
+Bug     ──▶ [1. Confirm Root Cause] ──▶ (User Agrees) ──┐
+                                                        ▼
+Feature ──▶ [2. Explore Codebase] ────▶ [3. Plan & Seams Gate] ──▶ (User Approves)
+                                                                         ▼
+[7. Summary] ◀── [6. Atomic Commit] ◀── [5. Two-Axis Review & Fix] ◀── [4. Red→Green TDD]
+```
+
+## Step 1 — Bug Path: Confirm Root Cause
+
+- Trace the exact failing code path from architecture docs and source files. For hard, flaky, or performance bugs where cause isn't obvious from reading code, invoke `/diagnosing-bugs` first to build a tight repro loop.
+- Present **only the root cause** with clickable file/line links and concrete evidence.
+- **STOP** and wait for root-cause agreement before proposing a fix plan *(unless the user explicitly asked for a fix proposal upfront)*.
+
+## Step 2 — Feature / Refactor Path: Explore Codebase
+
+- Inspect project rules (`AGENTS.md`, `ARCHITECTURE_PLAN.md`), existing patterns, types, seams, and test conventions, then proceed to Step 3.
+
+## Step 3 — Plan & Testing Seams Gate
+
+Present a concise plan:
+- **Target Files**: Existing links + new files to create.
+- **Approach**: Concrete changes and edge cases (consult `/codebase-design` if designing or reshaping module interfaces).
+- **Testing Seams**: Public boundary/interface(s) where tests observe behavior (prefer highest/fewest existing public seams), with a one-line note on what each catches and skips.
+- **Verification**: Exact test, lint/vet, typecheck, and build commands.
+- **Open Choices** *(if any)*: Genuine UX or design tradeoffs.
+
+**STOP** — do not modify any files until the user approves.
+
+## Step 4 — Red → Green TDD Slices & Verify
+
+1. **Red → Green, One Vertical Slice at a Time**:
+   - **Bugs**: Write a failing seam test reproducing the bug first (confirm red), then apply the minimal fix to turn it green.
+   - **Features/Refactors**: One behavioral slice at a time — write one failing seam test → confirm **red** → write minimal code to turn **green** → repeat. Avoid horizontal bulk tests before implementation.
+   - Defer structural refactoring to Step 5. *(Exception: pure config, CI, docs, or CSS-only edits may skip red→green and verify via schema/lint/build/visual checks.)*
+2. **Test & Mocking Discipline**:
+   - Test **observable behavior through public interfaces** only — never private helpers, call counts, or DB side-channels when a public read exists.
+   - **No tautological assertions**: expected values come from independent literals/specs, not recomputed with the implementation's formula. Include negative/regression assertions.
+   - **Mock at system boundaries only** (external APIs, clock/RNG, external processes); prefer real test DBs and real internal collaborators.
+3. **Verify**: Run typechecks, linters/vet, test suites, and builds for all touched layers until green.
+
+## Step 5 — Two-Axis Subagent Review, Refactor & Fix
+
+1. Check `git status -s` to ensure no unintended edits.
+2. **If the workspace provides a `code-review` skill** (e.g. `.agents/skills/code-review`), look it up and run it. Otherwise, launch an independent `research` subagent with the task request, approved plan, and changed files to review along **two separate axes** (`CRITICAL`, `IMPORTANT`, `NIT` with file/line refs):
+   - **Spec Axis**: Missing requirements, wrong behavior, or unrequested scope creep.
+   - **Standards & Test Quality Axis**: Edge cases, races, state leaks, refactoring/simplification opportunities, repo conventions, and test anti-patterns (implementation-coupled mocks, tautological assertions, missing negative cases).
+3. Fix all `CRITICAL` and `IMPORTANT` findings (plus clean `NIT` refactors), add seam regression tests, and re-run all checks.
+
+## Step 6 — Atomic Local Commit (If Git-Managed)
+
+- If inside a git repo, stage **only** task files (`git add <paths>`, never `git add -A`) and commit locally with a clear message. Never push unless asked.
+
+## Step 7 — Final Summary
+
+Report concisely with clickable links: (1) changed/created files, commit SHA, and Step 5 review fixes; (2) exact verification commands and pass/fail counts.
