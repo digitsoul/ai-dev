@@ -1,6 +1,8 @@
 ---
 name: push-to-cloudflare
 description: Deploy static-asset or Worker web projects to Cloudflare Workers using the pre-authenticated cloudflare MCP server (with Wrangler CLI fallback), starting with a preflight check of required files/config and staging a Cloudflare Preview URL for user review and confirmation before publishing to production. Use whenever asked to deploy, preview, publish, or push a project to Cloudflare Workers.
+argument-hint: "[project path]"
+disable-model-invocation: true
 ---
 # Push to Cloudflare Workers (Preflight → Preview → Confirm → Publish)
 
@@ -12,7 +14,7 @@ Deploy any static-asset or Cloudflare Workers project safely using a two-gate wo
 ## 1. Authentication Rule — Check `cloudflare` MCP First
 
 - In remote/VM environments, `npx wrangler whoami` often reports *"You are not authenticated"* and `CLOUDFLARE_API_TOKEN` is absent from the shell environment. **Do not** assume Cloudflare is unauthenticated or ask the user for an API token before checking `cloudflare` MCP.
-- Always call `cloudflare` MCP `whoami` first. When connected, `cloudflare` MCP `execute` is already authenticated and can:
+- Always call `cloudflare` MCP `whoami` first (in Claude Code its tools appear as `mcp__cloudflare__*`, or under whatever name the server was added with; in Antigravity, as the configured `cloudflare` MCP server). When connected, `cloudflare` MCP `execute` is already authenticated and can:
   1. Discover Cloudflare accounts, `workers.dev` subdomains, and existing Worker settings/bindings.
   2. Create a deduplicated Workers Static Assets upload session (`assets-upload-session`) and obtain a short-lived upload JWT.
   3. Upload a **staged preview version** (`POST /accounts/{accountId}/workers/workers/{workerName}/versions?deploy=false`) and return its live Preview URL (`result.urls`).
@@ -111,7 +113,12 @@ Before uploading or modifying any Cloudflare resource, verify all required files
 
 ## 3. Stage a Preview Version (Default — Before Publishing)
 
-Resolve `<SKILL_DIR>` to this skill's directory (typically `~/.gemini/skills/push-to-cloudflare`, or fetch `scripts/cf-assets.mjs` via `get_skill_resources`).
+Resolve `<SKILL_DIR>` to the directory containing this `SKILL.md`:
+- **Claude Code:** `${CLAUDE_SKILL_DIR}` (substituted automatically, for both plugin and standalone installs).
+- **Antigravity:** the folder this skill was loaded from—workspace `.agents/skills/push-to-cloudflare`, or global `~/.gemini/config/skills/push-to-cloudflare` (older builds: `~/.gemini/antigravity/skills/push-to-cloudflare`).
+- **Other agents:** locate it with `find ~ -path '*/push-to-cloudflare/scripts/cf-assets.mjs' 2>/dev/null | head -1`.
+
+Temp files use `${TMPDIR:-/tmp}`; if your file-reading tool needs a literal path, resolve it once with `echo "${TMPDIR:-/tmp}"`.
 
 ### Step 1: Build (If Needed)
 Run the project's build/verification command (if not already fresh) targeting the intended production origin so canonical URLs, sitemaps, and manifests match production.
@@ -150,15 +157,15 @@ Respect `workers_dev` and `preview_urls` from Wrangler config when set (defaulti
 ### Step 3: Compute Wrangler-Compatible BLAKE3 Manifest (Static Assets)
 *(Skip Steps 3–5 if the Worker has no `assets.directory`.)*
 ```bash
-node <SKILL_DIR>/scripts/cf-assets.mjs manifest <assetsDir> --out /tmp/cf-manifest.json
+node <SKILL_DIR>/scripts/cf-assets.mjs manifest <assetsDir> --out ${TMPDIR:-/tmp}/cf-manifest.json
 ```
-This writes `{ fileCount, manifest, headersBase64?, redirectsBase64? }` to `/tmp/cf-manifest.json` (and prints `{ fileCount, hasHeaders, hasRedirects, out }`).
+This writes `{ fileCount, manifest, headersBase64?, redirectsBase64? }` to `${TMPDIR:-/tmp}/cf-manifest.json` (and prints `{ fileCount, hasHeaders, hasRedirects, out }`).
 
 ### Step 4: Start Deduplicated Upload Session via `cloudflare` MCP `execute`
-Read `/tmp/cf-manifest.json` (keep `headersBase64` / `redirectsBase64` if present) and call `cloudflare` MCP `execute`:
+Read `${TMPDIR:-/tmp}/cf-manifest.json` (keep `headersBase64` / `redirectsBase64` if present) and call `cloudflare` MCP `execute`:
 ```js
 async () => {
-  const manifest = /* parsed manifest object from /tmp/cf-manifest.json */;
+  const manifest = /* parsed manifest object from ${TMPDIR:-/tmp}/cf-manifest.json */;
   const res = await cloudflare.request({
     method: 'POST',
     path: `/accounts/${accountId}/workers/scripts/${workerName}/assets-upload-session`,
@@ -167,20 +174,20 @@ async () => {
   return { jwt: res.result.jwt, buckets: res.result.buckets ?? [] };
 }
 ```
-- If `buckets.length === 0`, all assets already exist on Cloudflare; `jwt` is already the `completionJwt` — remove `/tmp/cf-manifest.json` and skip Step 5.
-- Otherwise, write `{ "jwt": ..., "buckets": ... }` to `/tmp/cf-session.json` (never inside the repository).
+- If `buckets.length === 0`, all assets already exist on Cloudflare; `jwt` is already the `completionJwt` — remove `${TMPDIR:-/tmp}/cf-manifest.json` and skip Step 5.
+- Otherwise, write `{ "jwt": ..., "buckets": ... }` to `${TMPDIR:-/tmp}/cf-session.json` (never inside the repository).
 
 ### Step 5: Upload Missing Asset Buckets Using the Session JWT
 ```bash
 node <SKILL_DIR>/scripts/cf-assets.mjs upload \
   --account <accountId> \
   --dist <assetsDir> \
-  --session /tmp/cf-session.json
+  --session ${TMPDIR:-/tmp}/cf-session.json
 ```
 - Prints `{ "uploadedFiles": <N>, "completionJwt": "..." }`.
 - **Always clean up temporary files immediately** (whether upload succeeded, failed, or was skipped) so upload JWTs are never left on disk:
   ```bash
-  rm -f /tmp/cf-manifest.json /tmp/cf-session.json
+  rm -f ${TMPDIR:-/tmp}/cf-manifest.json ${TMPDIR:-/tmp}/cf-session.json
   ```
 
 ### Step 6: Upload Staged Preview Version (`deploy=false`)
@@ -276,7 +283,7 @@ async () => {
 ```
 
 ### Post-Publish Verification
-1. Verify no temp files remain: `rm -f /tmp/cf-manifest.json /tmp/cf-session.json`.
+1. Verify no temp files remain: `rm -f ${TMPDIR:-/tmp}/cf-manifest.json ${TMPDIR:-/tmp}/cf-session.json`.
 2. If the project defines a deployment verification script (e.g., in `package.json`), run it against the live production URL; otherwise spot-check the live URL (`HTTP 200` and expected headers).
 3. When spot-checking updated HTML routes immediately after publish, pass `-H "Cache-Control: no-cache"` (or wait ~15s for edge cache revalidation across PoPs) so `must-revalidate` PoP caches reflect the new ETag.
 4. Report the live production URL, deployment ID, and version ID to the user.

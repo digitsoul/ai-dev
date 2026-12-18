@@ -1,6 +1,7 @@
 ---
 name: plan-tasks
 description: Break a project build-plan milestone (docs/plans/<slug>/PLAN.md), spec, design doc, or conversation into a dependency-ordered vertical-slice task DAG (docs/plans/<slug>/tasks/M<N>-tasks.md or docs/tasks/<slug>.md) ready for /implement-tasks. Use for multi-task planning or /plan-tasks.
+argument-hint: "[PLAN.md | spec] [M#]"
 ---
 # Spec, Milestone & Conversation to Task DAG
 
@@ -13,7 +14,8 @@ Build Plan Milestone / Spec / Conversation ──▶ [1. Explore & Gate Prereqs]
 ## Canonical Storage & Truth Rules
 
 - **Build-plan milestone (`docs/plans/<slug>/PLAN.md`)**: Write the Task DAG to **`docs/plans/<slug>/tasks/M<N>-tasks.md`** (committed in git so it survives fresh sessions/VMs; becomes read-only historical record once `M<N>` is `done`).
-- **Standalone (no parent `PLAN.md`)**: Default to **`docs/tasks/<slug>.md`** (or `<artifact_dir>/scratch/<slug>-tasks.md` only if the user explicitly asks for same-session ephemeral).
+- **Standalone (no parent `PLAN.md`)**: Default to **`docs/tasks/<slug>.md`** (or `<scratch_dir>/<slug>-tasks.md` only if the user explicitly asks for same-session ephemeral).
+- **`<scratch_dir>`** is ephemeral, never-committed workspace: `.scratch/` in the repo root for Claude Code, Codex, and other CLIs (ensure it is in `.gitignore`), or `<artifact_dir>/scratch` in Antigravity.
 - **Single-writer & DRY rule**: `PLAN.md` is the Single Source of Truth for product spec & milestones. Reference `PLAN.md#M<N>` in `Spec Context → Source` instead of re-copying the whole spec, and **never** mutate `PLAN.md` from `/plan-tasks` (if a spec change is needed, update `PLAN.md` via `/plan-project` Revise mode).
 
 ## 1. Gather Context & Explore (Read-Only)
@@ -26,7 +28,7 @@ Build Plan Milestone / Spec / Conversation ──▶ [1. Explore & Gate Prereqs]
     - Check `External / Manual` prerequisites: if any `[manual → /setup-wizard]` item is not yet provisioned, flag it and offer `/setup-wizard` (or confirm it is already ready).
     - Surface any `Risks & open decisions` listed on the milestone and resolve those needed to slice tasks cleanly (if a risky UI layout or state machine is still fuzzy, offer `/prototype` first).
 - **Standalone Spec / Conversation**: Read the full spec/doc if provided; from conversation, synthesize decided points directly and ask only about genuine scope ambiguities.
-- Read project rules/architecture docs first (`AGENTS.md`, `ARCHITECTURE_PLAN.md`, `README`, glossary/ADRs) so task vocabulary matches the repo. If `PLAN.md` contradicts actual `main` code, flag the discrepancy explicitly.
+- Read project rules/architecture docs first (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`—whichever exist—`ARCHITECTURE_PLAN.md`, `README`, glossary/ADRs) so task vocabulary matches the repo. If `PLAN.md` contradicts actual `main` code, flag the discrepancy explicitly.
 - Inspect affected modules to identify:
   - **Existing testing seams** (public APIs, HTTP handlers, CLI entrypoints, UI shells)
   - **Prefactoring opportunities** (*"Make the change easy, then make the easy change"*)
@@ -59,7 +61,7 @@ Confirm with the user before writing files:
 - **Seams & blocking edges** (genuine dependencies, safe parallel waves?)
 - **Target output path**:
   - From a build plan: **`docs/plans/<slug>/tasks/M<N>-tasks.md`** *(Recommended)*
-  - Standalone: **`docs/tasks/<slug>.md`** *(Recommended)*, `<artifact_dir>/scratch/<slug>-tasks.md` (same-session ephemeral), or chat-only.
+  - Standalone: **`docs/tasks/<slug>.md`** *(Recommended)*, `<scratch_dir>/<slug>-tasks.md` (same-session ephemeral), or chat-only.
 
 **STOP** until the user approves.
 

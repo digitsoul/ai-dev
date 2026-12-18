@@ -24,7 +24,7 @@ When this skill is active, you MUST NOT create, modify, rename, move, or delete 
    - **Never** apply the edit in the same turn that you propose it.
 
 4. **Apply Exactly What Was Approved (or Iterate)**:
-   - Execute file-modifying tools (e.g., `replace_file_content`, `write_to_file`, or file-altering shell commands) **only** after the user explicitly approves.
+   - Execute file-modifying tools **only** after the user explicitly approves: Claude Code `Edit` / `Write` / `NotebookEdit`; Antigravity `replace_file_content` / `multi_replace_file_content` / `write_to_file`; or any file-altering shell command.
    - If the user approves only part of a multi-file change set, apply only the approved files.
    - If the user requests revisions, present an updated diff and wait for explicit approval again before modifying any file.
    - Apply **only** the approved changes—do not introduce extra unapproved edits, refactors, or reformatting.
@@ -32,3 +32,8 @@ When this skill is active, you MUST NOT create, modify, rename, move, or delete 
 
 5. **Subsequent Edits**:
    - Approval covers only the specific diff shown. If follow-up fixes (e.g., after running tests or builds) require further file changes, repeat this workflow unless the user explicitly waives diff confirmation.
+
+## Harness Tips
+
+- **Claude Code**: Plan mode, or a permission mode that asks before edits, adds a harness-level safety net on top of this skill. This skill still applies in auto-accept modes: the gate is the user's approval of the diff, not the permission prompt.
+- **Antigravity**: Prefer a review-before-apply / request-review agent setting where available; this skill still governs when you may call the edit tools.

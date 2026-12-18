@@ -31,7 +31,7 @@ The UI shell calls into this module; nothing flows the other direction. When the
 
 ### 3. Build the Self-Contained HTML Sandbox
 
-One plain HTML/CSS/JS file—no framework, no bundler, no CDN dependency, no server required. Works identically in Antigravity `generative_ui`, double-clicked `file://` from Claude Code/Codex, or emailed to a collaborator.
+One plain HTML/CSS/JS file—no framework, no bundler, no CDN dependency, no server required. Works identically in Antigravity `generative_ui`, double-clicked `file://` from Claude Code/Codex/Cursor, a sandboxed artifact iframe, or emailed to a collaborator.
 
 Use **domain language**, never code jargon, for every visible label and button. Structure top-to-bottom:
 
@@ -54,8 +54,8 @@ Use **domain language**, never code jargon, for every visible label and button. 
 
 ### 4. Deliver & Verify
 
-- Deliver using the Cross-Harness rules in [`SKILL.md`](./SKILL.md) (`generative_ui` HTML artifact when available; `.scratch/prototypes/<slug>.html` otherwise).
-- Verify JS syntax and logic transitions before handing over (e.g., extract/run a quick `node -e` smoke check or browser check so there are zero runtime errors).
+- Deliver using the Cross-Harness rules in [`SKILL.md`](./SKILL.md) (Antigravity: `generative_ui` HTML artifact; Claude Code / Codex / other CLIs: `.scratch/prototypes/<slug>.html`).
+- Verify JS syntax and logic transitions before handing over (e.g., extract/run a quick `node -e` smoke check, or a headless Playwright/browser check, so there are zero runtime errors).
 - Hand over with: the question being tested, where to open it, and the 2–3 awkward scenarios worth clicking first.
 
 ### 5. Capture the Decision (`capture`)

@@ -1,6 +1,7 @@
 ---
 name: git-commit-and-push
 description: Stage and commit all changed files, sync with the remote branch (pull/rebase), resolve any merge or rebase conflicts, and push to GitHub. Use when the user asks to commit all changes and push, sync and push to GitHub, save and push their work, or commit/pull/resolve conflicts/push.
+argument-hint: "[commit message hint]"
 ---
 # Git Commit, Sync, and Push
 
@@ -39,7 +40,7 @@ Commit local changes *before* syncing with remote so work is safely recorded in 
    (Run `git diff --cached` for details if needed to write an accurate message.)
 3. **Decide whether to skip CI (when on `main` or `master`)**:
    - If pushing directly to `main` or `master` and the repo has CI workflows (e.g., `.github/workflows/`), inspect the staged files:
-     - **Skip CI** (append `[skip ci]` to the commit message): changes are strictly non-code/non-CI files that cannot affect builds or tests (e.g., documentation/Markdown, `.agents/` skills, or notes).
+     - **Skip CI** (append `[skip ci]` to the commit message): changes are strictly non-code/non-CI files that cannot affect builds or tests (e.g., documentation/Markdown, agent skill/rule folders such as `.agents/`, `.claude/skills/`, or `skills/` in a skills-only repo, or notes).
      - **Run CI** (do not add `[skip ci]`): changes touch source code, tests, dependencies/lockfiles, build/deploy scripts, runtime data/config, or `.github/workflows/`.
      - **If unsure** (mixed changes, config/data tweaks, or ambiguous impact): **ask the user** whether to skip CI before committing.
 4. Write a clear, concise commit message that matches the repository's existing commit style (from `git log -n 5 --oneline`), summarizes what changed and why, and includes `[skip ci]` if decided in step 3.

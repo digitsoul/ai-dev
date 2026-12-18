@@ -1,6 +1,7 @@
 ---
 name: codebase-design
 description: Shared discipline for deep modules, minimal interfaces, and clean testing seams. Use when designing or refactoring module boundaries or invoking /codebase-design.
+argument-hint: "[module or area]"
 ---
 # Codebase Design
 

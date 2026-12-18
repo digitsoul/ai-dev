@@ -1,6 +1,7 @@
 ---
 name: plan-project
 description: Synthesize a product/technical discussion, spec files, prototypes, or external docs into a finalized Spec & Milestone Build Plan (docs/plans/<slug>/PLAN.md) ready for milestone-by-milestone /plan-tasks execution, or revise an existing build plan mid-project. Use when finalizing a product build plan, defining milestones, or invoking /plan-project.
+argument-hint: "[spec paths | URLs | PLAN.md to revise]"
 ---
 # Project Spec & Milestone Build Plan
 
@@ -17,9 +18,11 @@ Enforce this 4-tier source-of-truth hierarchy across `/prototype`, `/plan-projec
 | Tier | Artifact | Canonical Path | Authority & Ownership |
 | :--- | :--- | :--- | :--- |
 | **0. Ground Truth** | Code & tests on `main` | Repo source | Current implemented reality. If `PLAN.md` disagrees with `main`, flag it explicitly. |
-| **1. Product & Roadmap Truth** | Build Plan (`PLAN.md`) | `docs/plans/<slug>/PLAN.md` *(committed to `main`; fallback `<artifact_dir>/scratch/<slug>/PLAN.md` or `.scratch/plans/<slug>/PLAN.md` if no repo exists)* | **Single Source of Truth** for product spec, decisions, contracts, milestones & status. Owned by `/plan-project`; `/implement-tasks` only updates milestone `Status` & `Delivery record` atomically on the milestone PR. |
+| **1. Product & Roadmap Truth** | Build Plan (`PLAN.md`) | `docs/plans/<slug>/PLAN.md` *(committed to `main`; fallback `<scratch_dir>/plans/<slug>/PLAN.md` if no repo exists)* | **Single Source of Truth** for product spec, decisions, contracts, milestones & status. Owned by `/plan-project`; `/implement-tasks` only updates milestone `Status` & `Delivery record` atomically on the milestone PR. |
 | **2. Tactical Execution Plan** | Milestone Task DAG | `docs/plans/<slug>/tasks/M<N>-tasks.md` *(standalone: `docs/tasks/<slug>.md`)* | Subordinate to `PLAN.md#M<N>`. Owned by `/plan-tasks`; read-only history once `M<N>` ships. |
-| **3. Throwaway Scratch** | Prototypes & run logs | `<artifact_dir>/prototypes/<slug>.html` *(when HTML artifacts/`generative_ui` exist)* or `.scratch/prototypes/<slug>.html` *(CLI/Claude Code)* or `prototype/<slug>` branch; run logs in `<artifact_dir>/scratch/<run-id>/` or `.scratch/runs/<run-id>/` | **Non-authoritative — never merge to `main`.** Only validated decisions/contracts distilled into `PLAN.md` become truth. |
+| **3. Throwaway Scratch** | Prototypes & run logs | `<scratch_dir>/prototypes/<slug>.html` or a `prototype/<slug>` branch; run logs in `<scratch_dir>/runs/<run-id>/` | **Non-authoritative — never merge to `main`.** Only validated decisions/contracts distilled into `PLAN.md` become truth. |
+
+`<scratch_dir>` is ephemeral, never-committed workspace: `.scratch/` in the repo root for Claude Code, Codex, and other CLIs (ensure it is in `.gitignore`; outside a repo use `${TMPDIR:-/tmp}/scratch`), or `<artifact_dir>/scratch` in Antigravity.
 
 ## Modes & Invocation
 
@@ -37,7 +40,7 @@ Enforce this 4-tier source-of-truth hierarchy across `/prototype`, `/plan-projec
   - Within a long conversation, later settled decisions override earlier abandoned ideas.
   - Across mixed sources, apply precedence: **latest explicit chat decisions > referenced specs/prototypes/external docs > existing codebase/repo docs**.
   - Never silently blend conflicting sources—flag genuine contradictions explicitly.
-- **Explore existing codebase (if inside a repo)**: Read `AGENTS.md`, `ARCHITECTURE_PLAN.md`, `README`, glossary/ADRs, and inspect existing public interfaces and test harnesses so plan vocabulary and testing seams match reality. Skip if greenfield with no repo yet.
+- **Explore existing codebase (if inside a repo)**: Read project rules (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`—whichever exist), `ARCHITECTURE_PLAN.md`, `README`, glossary/ADRs, and inspect existing public interfaces and test harnesses so plan vocabulary and testing seams match reality. Skip if greenfield with no repo yet.
 
 ### Readiness Triage (Be Explicit — Never Silently Fill Gaps)
 Evaluate whether the gathered inputs settle three core pillars:
@@ -48,7 +51,7 @@ Evaluate whether the gathered inputs settle three core pillars:
 Act transparently based on maturity:
 - **Ready** *(all three pillars settled)*: Synthesize directly and proceed to Step 2 → Approval Gate. Do **not** re-interview on settled questions.
 - **Partial** *(1–3 specific blocking gaps or source contradictions)*: **Explicitly list what is missing or conflicting** (with exact source references), explain why it matters, and ask the user whether to resolve each item now or record it as an explicit assumption/open decision before drafting.
-- **Too raw** *(major fundamentals undecided, e.g., a bare one-line idea with no spec/discussion)*: **STOP.** Do **not** fabricate a spec and do **not** silently switch into an interview. Explicitly tell the user which pillars are missing and ask how they want to proceed (e.g., run `/grill-me` first, point to existing spec files/docs, or explicitly ask to clarify them here).
+- **Too raw** *(major fundamentals undecided, e.g., a bare one-line idea with no spec/discussion)*: **STOP.** Do **not** fabricate a spec and do **not** silently switch into an interview. Explicitly tell the user which pillars are missing and ask how they want to proceed (e.g., run a structured Q&A interview first (or `/grill-me` if installed), point to existing spec files/docs, or explicitly ask to clarify them here).
 - **Prototype Trigger (`/prototype`)**: If a risky UI layout, complex user flow, or non-trivial state machine/data model is still fuzzy on paper, explicitly recommend running **`/prototype`** (Logic or UI branch) before locking the spec—or, if it belongs to a later milestone (`M3+`), record `Validate with /prototype before starting` under that milestone's `Risks & open decisions`.
 
 *(Details in later milestones `M3+` that legitimately depend on learnings from `M1`–`M2` are not blockers—capture them in those milestones' `Risks & open decisions`.)*
@@ -81,7 +84,7 @@ Present concisely:
 1. **Product & Technical Spec Summary**: Sources, Problem, Solution, Key Decisions, Primary Testing Seams, Out of Scope.
 2. **Milestone Overview Table**: `Milestone`, `Title`, `Status`, `Blocked By`, `Manual Prereqs`, `Demoable Output`.
 3. **Mermaid `flowchart LR`** showing milestone dependencies.
-4. **Target File Path**: Canonical `docs/plans/<slug>/PLAN.md` committed in the repo (or `<artifact_dir>/scratch/<slug>/PLAN.md` / `.scratch/plans/<slug>/PLAN.md` if no repo exists yet).
+4. **Target File Path**: Canonical `docs/plans/<slug>/PLAN.md` committed in the repo (or `<scratch_dir>/plans/<slug>/PLAN.md` if no repo exists yet).
 
 Confirm with the user:
 - **Spec, sources & testing seams** accurate and complete?
