@@ -69,7 +69,7 @@ Before planning, detect an interrupted run for the same task file:
    git fetch --prune && git checkout <base> && git pull --ff-only
    git checkout -b <integration-branch>
    ```
-3. Initialize `<scratch_dir>/runs/<run-id>/progress.md` (ephemeral — never commit) tracking base/integration branches, originating milestone (`<plan-path>#M<N>`, if any), mode, exploration notes path, and each task's status (`pending` | `in_progress` | `merged` | `blocked` | `failed`), worktree path, commit SHA, and test summary. Update on every transition.
+3. Initialize `<scratch_dir>/runs/<run-id>/progress.md` (ephemeral — never commit) tracking base/integration branches, originating milestone (`<plan-path>#M<N>`, if any), mode, exploration notes path, and each task's status (`pending` | `in_progress` | `merged` | `blocked` | `failed`), worktree path, commit SHA, and test summary. Update on every transition. Keep a **Friction** section: one line per gate rejection or user correction, task split/redo, `CRITICAL` review or security finding, CI auto-fix attempt, or resume (input for `/lessons-learned`).
 4. **Plan & Task File Tracking**:
    - If the task-DAG file lives in the repo (`docs/plans/<slug>/tasks/M<N>-tasks.md` or `docs/tasks/<slug>.md`) and is not yet committed, commit it onto `<integration-branch>`.
    - If `Source` references a repo-tracked build plan (`docs/plans/<slug>/PLAN.md#M<N>`), update `M<N>`'s status to `in_progress` in both the Roadmap table and Milestone section on `<integration-branch>` and commit it cleanly (so no worker edits `PLAN.md`).
@@ -115,7 +115,7 @@ Repeat until all tasks are `merged` (or skipped/aborted):
 4. **Context Sync**: Run `/project-context sync` on `<integration-branch>` against `git diff <base>..HEAD` so `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/decisions/`, and `AGENTS.md` reflect what this milestone changed (it commits nothing if nothing drifted).
 5. **Plan & Task Completion Commit**: Once 100% green:
    - If the task-DAG file is repo-tracked (`docs/plans/<slug>/tasks/M<N>-tasks.md` or `docs/tasks/<slug>.md`), mark its header `Status: done` (and completed task statuses) so it serves as accurate read-only history.
-   - If sourced from `<plan-path>#M<N>`, update `<plan-path>` on `<integration-branch>`: set `M<N>`'s `Status` to `done` (in both the Roadmap table and Milestone section), populate `Delivery record` with the date, branch, key commit(s), and verification summary.
+   - If sourced from `<plan-path>#M<N>`, update `<plan-path>` on `<integration-branch>`: set `M<N>`'s `Status` to `done` (in both the Roadmap table and Milestone section), populate `Delivery record` with the date, branch, key commit(s), verification summary, and a one-line **Friction** summary from `progress.md` (counts of gate rejections, redone tasks, critical findings, CI fix attempts, resumes) so the evidence survives after scratch is gone.
    - Commit these doc updates cleanly on `<integration-branch>` so they merge atomically with the milestone's PR (never committing directly to `<base>`).
 
 ## Phase 5 — Delivery Summary & Ship Gate
@@ -144,7 +144,7 @@ Execute only the confirmed steps using the `gh` CLI. If `gh pr` / `gh run` porce
    ```bash
    git checkout <base> && git pull --ff-only && git branch -d <integration-branch> && git fetch --prune && git status -sb
    ```
-   Report final merged SHA and PR URL. If sourced from `<plan-path>#M<N>`, also highlight the next newly unblocked milestone(s) (or suggest `/project-status` for the full picture) in `<plan-path>` (e.g., `/plan-tasks <plan-path> M<next>`, noting any `[manual → /setup-wizard]` prerequisites or `/prototype` items).
+   Report final merged SHA and PR URL. If sourced from `<plan-path>#M<N>`, also highlight the next newly unblocked milestone(s) in `<plan-path>` (e.g., `/plan-tasks <plan-path> M<next>`, noting any `[manual → /setup-wizard]` prerequisites or `/prototype` items), suggest `/lessons-learned M<N>` to capture what to improve, and `/project-status` for the full picture.
 
 ## Harness Notes
 

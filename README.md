@@ -19,6 +19,8 @@ Idea / Discussion / Spec / Docs
                                      → spec + code + security review → full E2E → /project-context sync
                                      → PLAN.md marked done → single push → PR → CI → merge
   ▼
+/lessons-learned M<N>            ──▶ evidence-based lessons → AGENTS.md / PLAN.md / skill feedback
+  ▼
 /project-status                  ──▶ where are we? drift, blockers, backlog → one next command
 ```
 
@@ -54,6 +56,7 @@ Supporting loops: `/security-check` before shipping (also run automatically by `
 ### Status, Operations & Docs
 | Skill | What it does | Typical use case |
 | :--- | :--- | :--- |
+| [`lessons-learned`](./skills/lessons-learned/SKILL.md) | Looks back at a shipped milestone using evidence (tagged commits, PR review comments, the `PLAN.md` delivery record and its friction summary), writes `docs/lessons/M<N>.md`, and routes each lesson to `AGENTS.md`, the plan, or a skill change proposal in `docs/lessons/skill-feedback.md`. In this repo, `improve-skills` mode turns repeated feedback (2+ milestones, or one incident) into approved skill updates logged in [`CHANGELOG.md`](./CHANGELOG.md). | After M3 ships with three CI fix attempts → `/lessons-learned M3`; later, in this repo → `/lessons-learned improve-skills <path>/docs/lessons/skill-feedback.md`. |
 | [`project-status`](./skills/project-status/SKILL.md) | Read-only snapshot: milestone status per plan, in-flight runs and how to resume them, blockers, plan-vs-git drift, backlog size, context health, and exactly one recommended next command. | Monday morning: *"Where are we?"* → `/project-status`. |
 | [`setup-wizard`](./skills/setup-wizard/SKILL.md) | Generates an interactive bash script that walks you through manual steps an agent can't do: third-party dashboards, API keys into `.env`, GitHub CI secrets, one-off cutovers. | M3 needs a Stripe key and an OAuth app → `/setup-wizard`, then run the script yourself. |
 | [`git-commit-and-push`](./skills/git-commit-and-push/SKILL.md) | Stages and commits everything, pulls with rebase, resolves conflicts, and pushes (adds `[skip ci]` for docs-only commits on `main`; never force-pushes). | Quick docs or notes edits outside the milestone flow → *"commit and push"*. |

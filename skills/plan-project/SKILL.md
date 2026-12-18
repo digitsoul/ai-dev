@@ -177,7 +177,7 @@ flowchart LR
   - **Exit gate / demo check:** <concrete verification step(s) proving the milestone is shippable>
 - **Security considerations:** None *(or assets · trust boundaries · abuse cases—required when the milestone touches auth, data, payments, secrets, or untrusted input)*
 - **Risks & open decisions:** None *(or decisions/assumptions to resolve—e.g. via `/prototype`—before `/plan-tasks` starts this milestone)*
-- **Delivery record:** *(populated by `/implement-tasks` on completion: branch/commit summary + verification result)*
+- **Delivery record:** *(populated by `/implement-tasks` on completion: branch/commit summary + verification result + friction summary; lessons in `docs/lessons/M<N>.md` via `/lessons-learned`)*
 
 ---
 

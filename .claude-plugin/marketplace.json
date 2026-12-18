@@ -6,7 +6,7 @@
     {
       "name": "wenwei-skills",
       "source": "./",
-      "description": "Personal engineering skills: planning, prototyping, TDD implementation, project context and status, security checks, debugging, deployment, and tutorials."
+      "description": "Personal engineering skills: planning, prototyping, TDD implementation, project context and status, security checks, lessons learned, debugging, deployment, and tutorials."
     }
   ]
 }

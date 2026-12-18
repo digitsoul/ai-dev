@@ -69,4 +69,4 @@ Present a concise plan:
 
 ## Step 7 — Final Summary
 
-Report concisely with clickable links: (1) changed/created files, commit SHA, and Step 5 review fixes; (2) exact verification commands and pass/fail counts.
+Report concisely with clickable links: (1) changed/created files, commit SHA, and Step 5 review fixes; (2) exact verification commands and pass/fail counts; (3) **friction** worth remembering, if any (plan rejected or corrected at a gate, unexpected rework, critical review findings)—`/implement-tasks` copies it into its run notes for `/lessons-learned`.
