@@ -1,0 +1,12 @@
+{
+  "name": "wenwei-skills-marketplace",
+  "description": "Personal engineering skills for Claude Code.",
+  "owner": { "name": "Wenwei Yu" },
+  "plugins": [
+    {
+      "name": "wenwei-skills",
+      "source": "./",
+      "description": "Personal engineering skills: planning, prototyping, TDD implementation, debugging, deployment, and tutorials."
+    }
+  ]
+}

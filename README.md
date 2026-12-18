@@ -45,6 +45,14 @@ Discussion / Spec / Docs
 
 ## Installation
 
+### Claude Code Plugin (local CLI and cloud sessions)
+This repo is a Claude Code plugin marketplace. In Claude Code:
+```
+/plugin marketplace add digitsoul/ai-dev
+/plugin install wenwei-skills@wenwei-skills-marketplace
+```
+For Claude Code on the web (cloud sessions), add the `digitsoul/ai-dev` marketplace and enable `wenwei-skills` at https://claude.ai/customize/plugins. Skills appear namespaced, e.g. `/wenwei-skills:plan-project`.
+
 ### Using `skills` CLI
 ```bash
 # Install all skills
