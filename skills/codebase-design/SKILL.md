@@ -1,7 +1,7 @@
 ---
 name: codebase-design
-description: Shared discipline for deep modules, minimal interfaces, and clean testing seams. Use when designing or refactoring module boundaries or invoking /codebase-design.
-argument-hint: "[module or area]"
+description: Shared discipline for deep modules, minimal interfaces, and clean testing seams, plus an audit mode that finds and ranks refactoring (deepening) candidates. Use when designing or refactoring module boundaries, looking for what to refactor next, or invoking /codebase-design or /codebase-design audit.
+argument-hint: "[module or area] | audit [area]"
 ---
 # Codebase Design
 
@@ -31,7 +31,14 @@ Use these terms consistently:
 2. **Return values over mutating state** when feasible—pure results are trivial to assert.
 3. **Keep surface area small**: fewer methods and parameters mean fewer, cleaner tests.
 
+## Modes
+
+- **Design (default)** — `/codebase-design [module or area]`: apply the principles above while designing or reshaping a module's interface.
+- **Audit** — `/codebase-design audit [area]`: read-only discovery of the highest-payoff deepening candidates, ranked for the user to pick from. Follow [`AUDIT.md`](AUDIT.md).
+
 ## Bundled References (Load On Demand)
+
+- [`AUDIT.md`](AUDIT.md) — Signals (shallow modules, leaky interfaces, churn/bug hotspots, change coupling), ranking table, and hand-off routes for the audit mode.
 
 - [`DEEPENING.md`](DEEPENING.md) — Dependency categories (in-process, local-substitutable, remote owned, true external) and replace-don't-layer testing when deepening shallow modules.
 - [`DESIGN-IT-TWICE.md`](DESIGN-IT-TWICE.md) — Parallel subagent pattern for exploring 3+ radically different interface designs and comparing depth, locality, and seam placement.

@@ -1,6 +1,6 @@
 ---
 name: implement-tasks
-description: Execute a task DAG (docs/plans/<slug>/tasks/M<N>-tasks.md or docs/tasks/<slug>.md) on an integration branch (sequential + parallel git worktrees via /implement-task), update originating PLAN.md milestone status if applicable, run E2E tests, and gate PR/CI/merge. Use for multi-task delivery or /implement-tasks.
+description: Execute (or resume) a task DAG (docs/plans/<slug>/tasks/M<N>-tasks.md or docs/tasks/<slug>.md) on an integration branch (sequential + parallel git worktrees via /implement-task), sync project context, update originating PLAN.md milestone status if applicable, run E2E tests, and gate a single push, PR, CI, and merge. Use for multi-task delivery or /implement-tasks.
 argument-hint: "[tasks-file]"
 disable-model-invocation: true
 ---
@@ -11,6 +11,8 @@ Deliver a multi-task project (or `/plan-project` milestone) on a single **integr
 ```text
 Task File / Prompt
   ▼
+[0. Resume Check] ──▶ existing feat/<slug>? rebuild progress from git + task file
+  ▼
 [1. Intake, Exploration & Master DAG Plan] ──▶ (User Approves Plan & Mode)
   ▼
 [2. Create Integration Branch, Plan Status & Progress Tracker]
@@ -20,27 +22,41 @@ Task File / Prompt
   └─ Independent parallel ─▶ git worktree + worker subagent       │
         (implement-task) ──▶ sequential rebase/merge & cleanup ───┘
   ▼ (all tasks merged)
-[4. Two-Axis Holistic Review, Full E2E Gate & Plan Completion]
+[4. Two-Axis Review, Full E2E Gate, Context Sync & Plan Completion]
   ▼ (100% green)
 [5. Delivery Summary & Ship Gate] ──▶ (User Confirms Ship Option)
   ▼
-[6. Push ──▶ Open PR ──▶ Wait for CI ──▶ Merge to Base ──▶ Drop Branch]
+[6. Single Push ──▶ Open PR ──▶ Wait for CI ──▶ Merge to Base ──▶ Drop Branch]
 ```
 
 ## Non-Negotiable Rules
 
-1. **Respect both gates**: Never edit files before Phase 1 approval, and never push/open PR/merge/delete branches before Phase 5 confirmation.
+1. **Respect both gates & push once**: Never edit files before Phase 1 approval, and never push/open PR/merge/delete branches before Phase 5 confirmation. The integration branch is pushed **exactly once**, in Phase 6, after all tasks are done and verified—no per-task or checkpoint pushes.
 2. **Sparse context pointers**: Pass subagents pointers (worktree path, shared `exploration.md`, task spec, owned files, prior commits)—never copy-paste codebase dumps.
 3. **Serialize hotspot conflicts**: Never run parallel tasks touching overlapping files, shared routers/registries, migrations/schemas, or lockfiles (`go.mod`, `package-lock.json`).
 4. **Verify before advancing**: Never merge untested work or ship with failing E2E/CI checks.
-5. **Safe Git & Truth Hygiene**: Auto-detect the real default base branch (`master`/`main`), never force-push without approval, always clean up temporary worktrees, **never** commit ephemeral run scratch (`exploration.md`, `progress.md`) or throwaway `/prototype` files to the repo, and only update `PLAN.md` (`Status` + `Delivery record`) and the task DAG file on `<integration-branch>` so doc updates merge atomically with the PR.
+5. **Safe Git & Truth Hygiene**: Auto-detect the real default base branch (`master`/`main`), never force-push without approval, always clean up temporary worktrees, **never** commit ephemeral run scratch (`exploration.md`, `progress.md`) or throwaway `/prototype` files to the repo, and only update `PLAN.md` (`Status` + `Delivery record`), the task DAG file, and project context docs (via `/project-context sync`) on `<integration-branch>` so doc updates merge atomically with the PR.
+6. **Git is the progress record**: every task commit is titled `<type>(M<N>/T<NN>): <summary>`, and the task file's per-task `Status` is updated to `done (<sha>)` on `<integration-branch>` as tasks merge. `progress.md` is only a cache that can always be rebuilt.
+
+## Phase 0 — Resume Check (Always First)
+
+Before planning, detect an interrupted run for the same task file:
+1. Derive `<integration-branch>` (`feat/<slug>`) and look for it locally (`git branch --list`) and remotely (`git ls-remote --heads origin feat/<slug>`).
+2. **No branch** → fresh run; go to Phase 1.
+3. **Branch exists** → rebuild state without trusting scratch files:
+   - Done tasks = task-file entries marked `done (<sha>)` ∪ commits on the branch matching `(M<N>/T<NN>)` (`git log <base>..<integration-branch> --oneline`). Flag any mismatch.
+   - Inspect leftover worktrees and temp branches (`git worktree list`, `git branch --list '<integration-branch>--*'`): if a worker's worktree holds finished, tested commits, offer to merge them via the Phase 3 merge procedure; otherwise remove it (`git worktree remove --force` + `git branch -D`) after confirming with the user.
+   - Re-initialize `progress.md` from this state.
+4. Present a **resume summary** (done / remaining tasks, recovered or discarded worktrees, next frontier) and ask the user to approve resuming. On approval, skip Phase 2's branch creation (check out the existing branch instead) and continue at Phase 3 with the remaining tasks. The original Phase 1 approval and mode carry over unless the user changes them.
+
+> **Durability note:** with a single push at the end, an interrupted run can be resumed only where its local branch still exists. In ephemeral cloud sessions, say so at the Phase 1 gate so the user knows work lives only on this machine until Phase 6.
 
 ## Phase 1 — Intake, Shared Exploration & Master Plan Gate
 
 1. **Load Tasks & Milestone Link**: Read the task-DAG file completely (canonically `docs/plans/<slug>/tasks/M<N>-tasks.md` or `docs/tasks/<slug>.md`), or extract numbered tasks (`T01`, `T02`, ...) from the prompt. If `Spec Context → Source` references a `/plan-project` milestone (`docs/plans/<slug>/PLAN.md#M<N>` or `<plan-path>#M<N>`), read that milestone's `Prerequisites`, `Expected output`, and `Testing plan` (including `Exit gate / demo check`) so Phase 4 verifies the full milestone contract. Ask only about genuine product/scope ambiguities.
-2. **Shared Exploration (Read-Only)**: Read project rules (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `ARCHITECTURE_PLAN.md`, `README`—whichever exist). For medium/large sets, use a read-only exploration subagent (see [Harness Notes](#harness-notes)) and save shared notes to `<scratch_dir>/runs/<run-id>/exploration.md`. Flag any contradiction between `PLAN.md` and actual `<base>` code explicitly.
-3. **Validate DAG & Ownership**: Confirm acyclicity, root causes (for bug tasks), explicit `owned_area` per task, serialization of shared hotspots, execution waves, base branch (`git symbolic-ref refs/remotes/origin/HEAD`, or `gh api repos/{owner}/{repo} --jq .default_branch`), integration branch name (`feat/<slug>`), and full E2E commands.
-4. **Gate — Wait for Approval**: Present the Task DAG table, branch name, E2E commands, originating build-plan milestone (if any), and execution mode:
+2. **Shared Exploration (Read-Only)**: Read project context (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`, `docs/ARCHITECTURE.md` (legacy: `ARCHITECTURE_PLAN.md`), `docs/GLOSSARY.md`, `docs/decisions/`, `README`—whichever exist). For medium/large sets, use a read-only exploration subagent (see [Harness Notes](#harness-notes)) and save shared notes to `<scratch_dir>/runs/<run-id>/exploration.md`. Flag any contradiction between `PLAN.md` and actual `<base>` code explicitly.
+3. **Validate DAG & Ownership**: Confirm acyclicity, root causes (for bug tasks), explicit `owned_area` per task, serialization of shared hotspots, execution waves, base branch (`git symbolic-ref refs/remotes/origin/HEAD`, or `gh api repos/{owner}/{repo} --jq .default_branch`), integration branch name (`feat/<slug>`), and full E2E commands (from the `check` / `e2e` / `build` verification contract in `AGENTS.md`; if missing, flag it and suggest `/project-context init`).
+4. **Gate — Wait for Approval**: Present the Task DAG table, branch name, E2E commands, originating build-plan milestone (if any), the durability note (if in an ephemeral session), and execution mode:
    - **Autonomous per-task (Recommended)**: Master plan approval satisfies `/implement-task` Steps 1 & 3 so workers execute Steps 4–6 autonomously, escalating only on real ambiguity or repeated failure.
    - **Interactive per-task**: Pause for `/implement-task` Step 1/3 confirmation on each task.
    - **STOP** until the user approves.
@@ -63,7 +79,7 @@ Task File / Prompt
 Repeat until all tasks are `merged` (or skipped/aborted):
 
 1. **Ready Frontier**: Pick `pending` tasks whose `blocked_by` are all `merged`. Double-check disjoint file ownership; cap parallel workers at **3–4**.
-2. **Single / Sequential Task**: Run `/implement-task` on `<integration-branch>` (Steps 4–6 in Autonomous mode; delegate large tasks to a fresh worker subagent for context hygiene). Record commit SHA and mark `merged`.
+2. **Single / Sequential Task**: Run `/implement-task` on `<integration-branch>` (Steps 4–6 in Autonomous mode; delegate large tasks to a fresh worker subagent for context hygiene). Record commit SHA, mark `merged`, and record progress in git (task file `done (<sha>)`, as in step 4).
 3. **Parallel Batch (≥2 disjoint tasks)**:
    - For each task `<tid>`, create an isolated worktree from `<integration-branch>`:
      ```bash
@@ -71,25 +87,32 @@ Repeat until all tasks are `merged` (or skipped/aborted):
      git worktree add -b "<integration-branch>--<tid>" "${WORKTREE_DIR}" "<integration-branch>"
      ```
      *(Symlink/prepare untracked local config or `node_modules` if needed without mutating shared state; assign distinct TCP ports if tests bind ports.)*
-   - Spawn a fresh worker subagent (same model, fresh context, run in the background; see [Harness Notes](#harness-notes)) with sparse pointers (`WORKTREE_DIR` — all edits/commands stay inside it, task spec, owned/forbidden files, `exploration.md`, and instruction to run `/implement-task` Steps 4–6 locally without pushing).
+   - Spawn a fresh worker subagent (same model, fresh context, run in the background; see [Harness Notes](#harness-notes)) with sparse pointers (`WORKTREE_DIR` — all edits/commands stay inside it, task spec, owned/forbidden files, `exploration.md`, and instruction to run `/implement-task` Steps 4–6 locally without pushing, titling the commit `<type>(M<N>/T<NN>): <summary>` and never editing the task file or `PLAN.md`).
    - Wait for completion notifications (do not poll or sleep).
 4. **Sequential Merge & Cleanup**:
    - As each worker finishes, verify clean status and owned-file scope, rebase onto `<integration-branch>` (`git -C "${WORKTREE_DIR}" rebase <integration-branch>`), fast-forward merge (`git merge --ff-only <integration-branch>--<tid>`), resolve any conflicts + re-test, then remove the worktree and temp branch:
      ```bash
      git worktree remove --force "${WORKTREE_DIR}" && git branch -d "<integration-branch>--<tid>"
      ```
+   - **Record progress in git**: set the merged task(s) to `done (<sha>)` in the task file and commit it on `<integration-branch>` (`chore(M<N>): mark T<NN> done`; batch all tasks merged in the same wave into one commit). Only the orchestrator edits the task file.
    - Update `progress.md` and dispatch newly unblocked frontier tasks.
 5. **Failure Handling**: Never merge failing code. Allow at most one targeted recovery message to the same worker (see [Harness Notes](#harness-notes)); if still blocked, mark `failed`/`blocked`, pause dependents, and ask the user.
 
-## Phase 4 — Two-Axis Holistic Review, Full E2E Gate & Plan Completion
+## Phase 4 — Two-Axis Holistic Review, Full E2E Gate, Context Sync & Plan Completion
 
 1. Run `git worktree prune` and verify clean `git status -s` (and confirm no throwaway `/prototype` routes or scratch files leaked into the branch).
-2. **Parallel Two-Axis Review** on `git diff <base>..HEAD`: if a code-review skill is available (a `code-review` skill in `.claude/skills/` or `.agents/skills/`, or Claude Code's built-in `/code-review`), run it on that diff; otherwise launch two independent read-only review subagents in parallel:
+2. **Parallel Two-Axis Review** on `git diff <base>..HEAD`. Pick the reviewer in this order:
+   1. **Project-defined review**: a `code-review` skill in `.claude/skills/` or `.agents/skills/`, or review rules in `AGENTS.md`—instruct the reviewer to follow it.
+   2. **Harness-provided reviewer**: Claude Code's built-in `/code-review` skill, or Antigravity's code-review agent.
+   3. **Fallback**: two independent read-only review subagents in parallel, one per axis below.
+
+   Options 1–2 cover the **Standards & Integration** axis only—they do not know the plan. **Always run the Spec axis** with a separate read-only subagent (or yourself) against the task file and milestone contract:
    - **Spec Axis**: Verify every task's acceptance criteria (and, if linked to `<plan-path>#M<N>`, the milestone's `Expected output` and `Exit gate / demo check`) are met; flag missing behavior, wrong logic, or unrequested scope creep.
-   - **Standards & Integration Axis**: Audit cross-task seams, duplicate helpers across parallel workers, project rules (`CLAUDE.md` / `GEMINI.md` / `AGENTS.md`, `ARCHITECTURE_PLAN.md`), and test quality.
+   - **Standards & Integration Axis**: Audit cross-task seams, duplicate helpers across parallel workers, project rules (`AGENTS.md`, `docs/ARCHITECTURE.md`), and test quality.
    - Fix all `CRITICAL`/`IMPORTANT` issues in a clean commit on `<integration-branch>`.
-3. **Full E2E & Verification Suite**: Run all static checks, unit/integration suites, builds, and the full **E2E suite** (plus the milestone's exit gate check, if applicable). Fix, commit, and re-run until 100% green.
-4. **Plan & Task Completion Commit**: Once 100% green:
+3. **Full E2E & Verification Suite**: Run the verification contract (`check`, `e2e`, `build`)—all static checks, unit/integration suites, builds, and the full **E2E suite**—plus the milestone's exit gate check, if applicable. Fix, commit, and re-run until 100% green.
+4. **Context Sync**: Run `/project-context sync` on `<integration-branch>` against `git diff <base>..HEAD` so `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/decisions/`, and `AGENTS.md` reflect what this milestone changed (it commits nothing if nothing drifted).
+5. **Plan & Task Completion Commit**: Once 100% green:
    - If the task-DAG file is repo-tracked (`docs/plans/<slug>/tasks/M<N>-tasks.md` or `docs/tasks/<slug>.md`), mark its header `Status: done` (and completed task statuses) so it serves as accurate read-only history.
    - If sourced from `<plan-path>#M<N>`, update `<plan-path>` on `<integration-branch>`: set `M<N>`'s `Status` to `done` (in both the Roadmap table and Milestone section), populate `Delivery record` with the date, branch, key commit(s), and verification summary.
    - Commit these doc updates cleanly on `<integration-branch>` so they merge atomically with the milestone's PR (never committing directly to `<base>`).
@@ -108,7 +131,7 @@ Present: (1) task-to-commit summary table with clickable links, (2) holistic rev
 Execute only the confirmed steps using the `gh` CLI. If `gh pr` / `gh run` porcelain is unavailable (e.g., Claude Code cloud sessions allow only `gh api`), use the equivalent REST calls via `gh api` (`repos/{owner}/{repo}/pulls`, `.../actions/runs`, `.../pulls/{n}/merge`) or a connected GitHub MCP server:
 
 1. **Sync Check**: `git fetch --prune`; if `origin/<base>` moved (`git rev-list --count HEAD..origin/<base>` > 0), rebase onto `origin/<base>` and re-run E2E before pushing.
-2. **Push**: `git push -u origin <integration-branch>`.
+2. **Push (the run's only push)**: `git push -u origin <integration-branch>`.
 3. **Open PR**: `gh pr create --base <base> --head <integration-branch> --title "..." --body "..."` with:
    - **Summary**: Concise overview (+ smallest diagram/table if helpful), completed task checklist, and originating milestone reference (`<plan-path>#M<N>`) if applicable.
    - **Evidence**: Concrete test, build, and E2E pass output (or before/after screenshots for visual changes).
@@ -120,7 +143,7 @@ Execute only the confirmed steps using the `gh` CLI. If `gh pr` / `gh run` porce
    ```bash
    git checkout <base> && git pull --ff-only && git branch -d <integration-branch> && git fetch --prune && git status -sb
    ```
-   Report final merged SHA and PR URL. If sourced from `<plan-path>#M<N>`, also highlight the next newly unblocked milestone(s) in `<plan-path>` (e.g., `/plan-tasks <plan-path> M<next>`, noting any `[manual → /setup-wizard]` prerequisites or `/prototype` items).
+   Report final merged SHA and PR URL. If sourced from `<plan-path>#M<N>`, also highlight the next newly unblocked milestone(s) (or suggest `/project-status` for the full picture) in `<plan-path>` (e.g., `/plan-tasks <plan-path> M<next>`, noting any `[manual → /setup-wizard]` prerequisites or `/prototype` items).
 
 ## Harness Notes
 
@@ -132,6 +155,7 @@ This skill is harness-neutral. Map its generic terms to your agent's tools:
 | Worker subagent (same model, fresh context) | `Agent` tool, general-purpose, `run_in_background: true` | `self` subagent with `Model: "inherit"` |
 | Recovery message to a running worker | `SendMessage` to the worker's agent ID | `send_message` |
 | `<scratch_dir>` (ephemeral, never committed) | `.scratch/` in the repo root (ensure it is in `.gitignore`) | `<artifact_dir>/scratch` |
-| Project rules files | `CLAUDE.md`, `AGENTS.md` | `GEMINI.md`, `AGENTS.md` |
+| Project rules files | `CLAUDE.md` → `@AGENTS.md` | `AGENTS.md` (optional `GEMINI.md`) |
+| Harness code reviewer | built-in `/code-review` | built-in code-review agent |
 
 Use plain `git worktree` commands (as above) in every harness so branch naming and the rebase/fast-forward merge sequence stay under this skill's control.

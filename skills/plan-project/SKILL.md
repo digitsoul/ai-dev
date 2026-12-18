@@ -29,18 +29,20 @@ Enforce this 4-tier source-of-truth hierarchy across `/prototype`, `/plan-projec
 - **Create (default)**:
   - `/plan-project` — distill from the current conversation.
   - `/plan-project <path(s)>` — read local/uploaded files or folders (PRDs, RFCs, schemas, mockups, prototypes, exported transcripts), optionally combined with current conversation.
-  - `/plan-project <url(s)>` — fetch external sources (Google Docs/Drive/Slides, GitHub Issues/Discussions/PRs) via connected plugins, optionally combined with chat/files.
-- **Revise** *(`/plan-project docs/plans/<slug>/PLAN.md`)*: Read the existing build plan, repo state, and any new chat/file inputs. Keep `done` milestones immutable as historical record; revise upcoming (`not_started` / `blocked`) milestones, decisions, or scope, and log major changes in `Revision Log`.
+  - `/plan-project <url(s)>` — fetch external sources (Google Docs/Drive/Slides, or GitHub PRs/commits for context) via connected plugins, optionally combined with chat/files.
+  - *GitHub is used for version control only: never read, create, or plan from GitHub Issues/Discussions. Bugs and ideas arrive via chat or files and are recorded in the plan's `Backlog`.*
+- **Revise** *(`/plan-project docs/plans/<slug>/PLAN.md`)*: Read the existing build plan, repo state, and any new chat/file inputs. Keep `done` milestones immutable as historical record; revise upcoming (`not_started` / `blocked`) milestones, decisions, or scope, triage `Backlog` items (promote into a milestone, keep, or drop), and log major changes in `Revision Log`.
+- **Capture to Backlog** *(`/plan-project docs/plans/<slug>/PLAN.md` + "add to backlog: …")*: Append the idea/bug to `## 4. Backlog` (with date and source) without re-planning, after showing the exact line to the user.
 
 ## 1. Multi-Source Intake, Exploration & Readiness Triage (Read-Only)
 
 ### Gather & Reconcile Inputs
-- **Read all provided inputs**: conversation history, explicitly passed files/folders, prototypes, and referenced URLs/issues/docs.
+- **Read all provided inputs**: conversation history, explicitly passed files/folders, prototypes, and referenced URLs/docs.
 - **Decision recency & source precedence**:
   - Within a long conversation, later settled decisions override earlier abandoned ideas.
   - Across mixed sources, apply precedence: **latest explicit chat decisions > referenced specs/prototypes/external docs > existing codebase/repo docs**.
   - Never silently blend conflicting sources—flag genuine contradictions explicitly.
-- **Explore existing codebase (if inside a repo)**: Read project rules (`CLAUDE.md`, `GEMINI.md`, `AGENTS.md`—whichever exist), `ARCHITECTURE_PLAN.md`, `README`, glossary/ADRs, and inspect existing public interfaces and test harnesses so plan vocabulary and testing seams match reality. Skip if greenfield with no repo yet.
+- **Explore existing codebase (if inside a repo)**: Read project context (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`, `docs/ARCHITECTURE.md` (legacy: `ARCHITECTURE_PLAN.md`), `docs/GLOSSARY.md`, `docs/decisions/`, `README`—whichever exist), and inspect existing public interfaces and test harnesses so plan vocabulary and testing seams match reality. Skip if greenfield with no repo yet.
 
 ### Readiness Triage (Be Explicit — Never Silently Fill Gaps)
 Evaluate whether the gathered inputs settle three core pillars:
@@ -50,23 +52,36 @@ Evaluate whether the gathered inputs settle three core pillars:
 
 Act transparently based on maturity:
 - **Ready** *(all three pillars settled)*: Synthesize directly and proceed to Step 2 → Approval Gate. Do **not** re-interview on settled questions.
-- **Partial** *(1–3 specific blocking gaps or source contradictions)*: **Explicitly list what is missing or conflicting** (with exact source references), explain why it matters, and ask the user whether to resolve each item now or record it as an explicit assumption/open decision before drafting.
-- **Too raw** *(major fundamentals undecided, e.g., a bare one-line idea with no spec/discussion)*: **STOP.** Do **not** fabricate a spec and do **not** silently switch into an interview. Explicitly tell the user which pillars are missing and ask how they want to proceed (e.g., run a structured Q&A interview first (or `/grill-me` if installed), point to existing spec files/docs, or explicitly ask to clarify them here).
+- **Partial** *(1–3 specific blocking gaps or source contradictions)*: **Explicitly list what is missing or conflicting** (with exact source references), explain why it matters, and ask the user whether to resolve each item now (via a focused [grilling interview](#requirements-interview-grilling) scoped to those items) or record it as an explicit assumption/open decision before drafting.
+- **Too raw** *(major fundamentals undecided, e.g., a bare one-line idea with no spec/discussion)*: **STOP.** Do **not** fabricate a spec and do **not** silently switch into an interview. Explicitly tell the user which pillars are missing and offer: (a) a [grilling interview](#requirements-interview-grilling) now *(Recommended)*, (b) pointing to existing spec files/docs, or (c) clarifying informally here.
 - **Prototype Trigger (`/prototype`)**: If a risky UI layout, complex user flow, or non-trivial state machine/data model is still fuzzy on paper, explicitly recommend running **`/prototype`** (Logic or UI branch) before locking the spec—or, if it belongs to a later milestone (`M3+`), record `Validate with /prototype before starting` under that milestone's `Risks & open decisions`.
 
 *(Details in later milestones `M3+` that legitimately depend on learnings from `M1`–`M2` are not blockers—capture them in those milestones' `Risks & open decisions`.)*
+
+### Requirements Interview (Grilling)
+When the user accepts an interview:
+1. **Prefer an installed skill**: if the agent has a `grill-me` or `grilling` skill available, invoke it, scoped to the missing pillars/gaps.
+2. **Otherwise use the bundled copy**: read [`GRILLING.md`](./GRILLING.md) (vendored from Matt Pocock's `grilling` skill, MIT) and follow it exactly—rounds over the decision frontier, numbered questions with recommended answers, facts looked up by you (via a read-only subagent), decisions left to the user.
+3. **Return here**: once the user confirms shared understanding, re-run Readiness Triage on the enriched inputs and continue to Step 2. Never jump straight to writing the plan.
 
 ## 2. Draft Spec & Vertical Milestones
 
 ### Distill, Stay DRY & Preserve Traceability
 - **Distill key decisions** into Section 1 rather than copy-pasting bulky PRDs, docs, or prototypes.
 - If a `/prototype` settled a decision, lift only its **validated verdict and decision-rich contract** (state machine, reducer, schema, or winning layout mix) into `Architecture & Key Decisions` (marking it as prototype-validated) and never commit the throwaway shell to `main`.
-- Always include a **`Sources & References`** block linking back to original local files, Google Docs/Slides, GitHub issues/PRs, or prototypes (or noting `"Distilled from conversation"`).
+- Always include a **`Sources & References`** block linking back to original local files, Google Docs/Slides, GitHub PRs/commits, grilling-session summaries, or prototypes (or noting `"Distilled from conversation"`).
 
 ### Granularity & Slicing Rules
 - **1 Milestone = 1 demoable vertical checkpoint = 1 `/plan-tasks` → `/implement-tasks` cycle** (roughly one shippable PR delivering end-to-end value, expanding to ~3–10 tasks later).
 - **Vertical slices by default**: Each milestone cuts a complete, observable path across layers—never horizontal "DB only" or "UI only" phases.
-- **Greenfield Walking Skeleton**: When starting from scratch, make `M1` a walking skeleton—minimal repo/tooling/CI plus one thin end-to-end path proving all layers connect and test cleanly.
+- **Greenfield Walking Skeleton**: When starting from scratch, make `M1` a walking skeleton—minimal repo/tooling/CI plus one thin end-to-end path proving all layers connect and test cleanly. `M1`'s `What to build` must cover this checklist (adapted to the stack):
+  - Repo layout, `.gitignore` (including `.scratch/`), runtime/version pinning, and dependency manifest + lockfile
+  - Formatter + linter (+ typechecker where the language has one)
+  - Unit/integration test runner with one real passing test at a public seam
+  - E2E harness with one smoke test over the thin end-to-end path
+  - CI workflow running **exactly the same commands** as local verification
+  - Project context files via `/project-context init` (`AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/decisions/`)
+- **Verification Contract**: Every plan names the project's canonical commands—**`check`** (format/lint/typecheck/unit), **`e2e`**, and **`build`** (e.g., `npm run check`, `make e2e`)—in `Testing Strategy & Seams`, and `M1` records them in `AGENTS.md`. `/plan-tasks`, `/implement-task`, and `/implement-tasks` use these commands instead of guessing. For an existing repo lacking them, add a prefactor milestone or task to establish them.
 - **Wide Refactors (Expand–Contract)**: For mechanical repo-wide migrations where vertical slices cannot land green, sequence milestones as **Expand** → **Migrate** → **Contract**.
 
 ### Boundary with `/plan-tasks` (Keep It High-Level)
@@ -121,6 +136,7 @@ Write the plan to the approved path using this canonical template (keep `### M<N
 ### Testing Strategy & Seams
 - **Primary public seams:** <highest, fewest public boundaries where behavior is verified>
 - **Verification layers:** <unit/integration/E2E strategy and test environment expectations>
+- **Verification contract:** `check`: `<cmd>` · `e2e`: `<cmd>` · `build`: `<cmd>` *(recorded in `AGENTS.md`)*
 
 ### Out of Scope
 - <explicit exclusions for this build plan>
@@ -163,12 +179,20 @@ flowchart LR
 
 ---
 
-## 4. Revision Log
+## 4. Backlog
+> Unscheduled ideas and bugs captured from chat/files (never GitHub Issues). Triage in Revise mode: promote into a milestone, keep, or drop.
+
+- `<YYYY-MM-DD>` — <idea or bug> *(source: chat | <file>)*
+
+---
+
+## 5. Revision Log
 - `<YYYY-MM-DD>`: Initial finalized build plan.
 ```
 
 ## 5. Handoff
 
 Report a clickable link to the written file and note the exact next step:
+- If the repo has no project context files yet (`AGENTS.md`, `docs/ARCHITECTURE.md`), suggest `/project-context init` (for greenfield, it is part of `M1`).
 - If the next ready milestone has `[manual → /setup-wizard]` prerequisites or an open `/prototype` item, call that out first.
 - Point to `/plan-tasks docs/plans/<slug>/PLAN.md M1` (or the next ready milestone in Revise mode) to generate `docs/plans/<slug>/tasks/M1-tasks.md` for `/implement-tasks`.
