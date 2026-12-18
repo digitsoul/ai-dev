@@ -46,7 +46,7 @@ Keep it to one screen:
 3. **Blockers** — unprovisioned `[manual → /setup-wizard]` prereqs, open decisions, pending `/prototype` spikes.
 4. **Drift warnings** — from Step 2, each with the command that fixes it.
 5. **Backlog** — item count per plan (and the 3 oldest items).
-6. **Context health** — missing context files or verification contract; suggest `/codebase-design audit` if ≥3 milestones shipped since the last audit noted in `docs/decisions/` or `PLAN.md`.
+6. **Context health** — missing context files or verification contract; accepted risks in `docs/security/accepted-risks.md` that are expired or expire within 14 days; suggest `/codebase-design audit` if ≥3 milestones shipped since the last audit noted in `docs/decisions/` or `PLAN.md`.
 
 ## 4. One Recommended Next Command
 

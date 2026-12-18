@@ -91,6 +91,7 @@ When the user accepts an interview:
 ### Prerequisites, Testing & Progressive Sharpness
 - **Prerequisites**: Separate **Blocking Milestones** (acyclic DAG edges) from **External / Manual Prerequisites** (cloud accounts, API keys, DNS, OAuth apps, datasets, third-party setup). Tag manual human setup steps with `[manual → /setup-wizard]`.
 - **Testing Plan**: Anchor every milestone to the highest, fewest **public testing seams** (consult `/codebase-design` if module boundaries are unclear), key automated scenarios (happy path + critical edge/negative cases), and a concrete **Exit gate / demo check**.
+- **Security considerations**: for milestones touching auth, permissions, personal data, payments, secrets, file uploads, or other untrusted input, add a short block: assets to protect, trust boundaries (where untrusted input enters), and 2–4 abuse cases. `/security-check` verifies them before shipping.
 - **Progressive sharpness**: `M1`–`M2` should be sharp and ready for `/plan-tasks`; later milestones may carry explicit `Risks & open decisions` (including `/prototype` spikes) to resolve before starting them.
 
 ## 3. Approval Gate (Wait for Confirmation)
@@ -174,6 +175,7 @@ flowchart LR
   - **Seams:** <public boundaries verified>
   - **Automated tests:** <key happy-path, edge, and negative scenarios>
   - **Exit gate / demo check:** <concrete verification step(s) proving the milestone is shippable>
+- **Security considerations:** None *(or assets · trust boundaries · abuse cases—required when the milestone touches auth, data, payments, secrets, or untrusted input)*
 - **Risks & open decisions:** None *(or decisions/assumptions to resolve—e.g. via `/prototype`—before `/plan-tasks` starts this milestone)*
 - **Delivery record:** *(populated by `/implement-tasks` on completion: branch/commit summary + verification result)*
 

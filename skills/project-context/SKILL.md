@@ -36,6 +36,7 @@ sync: [1. Read diff + existing context] ──▶ [2. Detect drift] ──▶ [3
 | `check` (format, lint, typecheck, unit) | `<cmd>` |
 | `e2e` | `<cmd>` |
 | `build` | `<cmd>` |
+| `security` *(optional)* | `<cmd>` (e.g., `gitleaks git --redact && osv-scanner scan source -r .`) — used by `/security-check` |
 | Dev server *(if any)* | `<cmd>` → `http://localhost:<port>` |
 
 ## Conventions
@@ -66,6 +67,7 @@ Find skills and guidance that would raise development quality for **this** stack
    - *Claude Code*: installed plugin marketplaces (`/plugin` → Discover), skill search tools if present (e.g., `SearchSkills`), and project/global `.claude/skills/`.
    - *Antigravity*: the Customizations panel (skills, rules, plugins), `.agents/skills/`, and `~/.gemini/config/skills/`.
    - *Any harness*: the `npx skills` registry and official framework docs (via Context7 or web search) for current best practices.
+   - *Security tooling*: check which scanners `/security-check` can use (`gitleaks`, `osv-scanner` or the ecosystem auditor, `semgrep`) and recommend installing missing ones; propose a `security` command for the verification contract.
 3. **Guidance to record**: distill stack-specific best practices that the code already follows (or should, per official docs) into `AGENTS.md → Conventions`, citing sources. Prefer a few high-signal rules over generic advice.
 4. Present recommendations as a table: `Skill / Guide | Source | Why it helps here | Action (install / reference / skip)`. Install anything only after explicit user approval, using the harness's normal mechanism.
 

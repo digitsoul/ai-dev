@@ -69,6 +69,7 @@ Before uploading or modifying any Cloudflare resource, verify all required files
      - If a build script exists, ask the user to confirm running it now (including any required origin env var).
      - If neither a build script nor built assets exist, stop and ask the user to create the files or specify the build command and output directory.
    - Check for optional `_headers`, `_redirects`, and `.assetsignore` inside `assets.directory`.
+   - **Secret scan of deployable assets**: everything in `assets.directory` becomes public. Run the secrets check from `/security-check` on it (`gitleaks dir <assetsDir> --redact --no-banner` if installed, else a pattern search for keys/tokens and `.env`/`*.pem` files). Any finding stops the deploy until the user resolves it.
    - Verify no single asset exceeds Cloudflare's `25 MiB` (`26,214,400` bytes) limit (enforced by `cf-assets.mjs manifest`).
 3. If `main` is configured:
    - Verify the entrypoint file exists.

@@ -109,6 +109,7 @@ Repeat until all tasks are `merged` (or skipped/aborted):
    Options 1–2 cover the **Standards & Integration** axis only—they do not know the plan. **Always run the Spec axis** with a separate read-only subagent (or yourself) against the task file and milestone contract:
    - **Spec Axis**: Verify every task's acceptance criteria (and, if linked to `<plan-path>#M<N>`, the milestone's `Expected output` and `Exit gate / demo check`) are met; flag missing behavior, wrong logic, or unrequested scope creep.
    - **Standards & Integration Axis**: Audit cross-task seams, duplicate helpers across parallel workers, project rules (`AGENTS.md`, `docs/ARCHITECTURE.md`), and test quality.
+   - **Security Axis**: run `/security-check diff <base>` (installed scanners + security reviewer + the milestone's `Security considerations`). A `BLOCKED` verdict must be resolved—fixed, or the risk explicitly accepted by the user in `docs/security/accepted-risks.md`—before Phase 5.
    - Fix all `CRITICAL`/`IMPORTANT` issues in a clean commit on `<integration-branch>`.
 3. **Full E2E & Verification Suite**: Run the verification contract (`check`, `e2e`, `build`)—all static checks, unit/integration suites, builds, and the full **E2E suite**—plus the milestone's exit gate check, if applicable. Fix, commit, and re-run until 100% green.
 4. **Context Sync**: Run `/project-context sync` on `<integration-branch>` against `git diff <base>..HEAD` so `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/decisions/`, and `AGENTS.md` reflect what this milestone changed (it commits nothing if nothing drifted).
@@ -119,7 +120,7 @@ Repeat until all tasks are `merged` (or skipped/aborted):
 
 ## Phase 5 — Delivery Summary & Ship Gate
 
-Present: (1) task-to-commit summary table with clickable links, (2) holistic review findings resolved, and (3) exact verification/E2E commands and results.
+Present: (1) task-to-commit summary table with clickable links, (2) holistic review findings resolved, (3) the `/security-check` verdict (with any accepted risks), and (4) exact verification/E2E commands and results. Never offer a ship option while the security verdict is `BLOCKED`.
 
 **STOP** and ask the user to choose:
 1. **Full ship (Recommended)**: Push → open PR → wait for CI → merge to `<base>` → drop remote & local branch.

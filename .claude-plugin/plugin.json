@@ -1,6 +1,6 @@
 {
   "name": "wenwei-skills",
-  "description": "Personal engineering skills: planning, prototyping, TDD implementation, project context and status, debugging, deployment, and tutorials.",
-  "version": "1.2.0",
+  "description": "Personal engineering skills: planning, prototyping, TDD implementation, project context and status, security checks, debugging, deployment, and tutorials.",
+  "version": "1.3.0",
   "author": { "name": "Wenwei Yu" }
 }
