@@ -31,7 +31,7 @@ Task File / Prompt
 
 ## Non-Negotiable Rules
 
-1. **Respect both gates & push once** *(under `/auto-deliver`, the agent answers every gate and question in this skill itself, using that skill's Gate Overrides and Decision Protocol, and logs each answer; everything else here still applies. When a user invokes `/implement-tasks` directly, every gate stops)*: Never edit files before Phase 1 approval, and never push/open PR/merge/delete branches before Phase 5 confirmation. The integration branch is pushed **exactly once**, in Phase 6, after all tasks are done and verified—no per-task or checkpoint pushes.
+1. **Respect both gates & push once** *(under `/auto-deliver`, the agent answers every gate and question in this skill itself, using that skill's Gate Overrides and Decision Protocol, and logs each answer; everything else here still applies. When a user invokes `/implement-tasks` directly, every gate stops)*: Never edit files before Phase 1 approval, and never push/open PR/merge/delete branches before Phase 5 confirmation. The integration branch (or `<base>`, for the Merge to base & push option) is pushed **exactly once**, in Phase 6, after all tasks are done and verified—no per-task or checkpoint pushes.
 2. **Sparse context pointers**: Pass subagents pointers (worktree path, shared `exploration.md`, task spec, owned files, prior commits)—never copy-paste codebase dumps.
 3. **Serialize hotspot conflicts**: Never run parallel tasks touching overlapping files, shared routers/registries, migrations/schemas, or lockfiles (`go.mod`, `package-lock.json`).
 4. **Verify before advancing**: Never merge untested work or ship with failing E2E/CI checks.
@@ -125,11 +125,18 @@ Present: (1) task-to-commit summary table with clickable links, (2) holistic rev
 **STOP** and ask the user to choose:
 1. **Full ship (Recommended)**: Push → open PR → wait for CI → merge to `<base>` → drop remote & local branch.
 2. **Push & PR only**: Push, open PR, and watch CI (leave merge/cleanup to user).
-3. **Keep local only**.
+3. **Merge to base & push (no PR/CI)**: Merge `<integration-branch>` into `<base>` locally (`--no-ff`) and push `<base>`. The local Phase 4 verification is the only gate. This is the default under `/auto-deliver`.
+4. **Keep local only**.
 
 ## Phase 6 — Push, PR, CI, Merge & Branch Cleanup
 
-Execute only the confirmed steps using the `gh` CLI. If `gh pr` / `gh run` porcelain is unavailable (e.g., Claude Code cloud sessions allow only `gh api`), use the equivalent REST calls via `gh api` (`repos/{owner}/{repo}/pulls`, `.../actions/runs`, `.../pulls/{n}/merge`) or a connected GitHub MCP server:
+**Merge to base & push** (option 3) skips the PR and CI steps below:
+1. Check that the working tree is clean and everything is committed. Run `git fetch --prune`; if `origin/<base>` moved, rebase `<integration-branch>` onto it and re-run the full Phase 4 verification.
+2. `git checkout <base> && git merge --ff-only origin/<base> && git merge --no-ff <integration-branch> -m "Merge M<N>: <title>"`. Confirm the result is exactly the tested tree with `git diff --quiet <integration-branch> HEAD`; if it differs, re-run verification.
+3. `git push origin <base>`, the run's only push. If it's rejected as non-fast-forward, reset local `<base>` to `origin/<base>` and repeat steps 1–3. If it's rejected by protection rules, push `<integration-branch>` instead and report. Never force-push.
+4. `git branch -d <integration-branch>`, then report the merge SHA and verification results.
+
+Otherwise, execute only the confirmed steps using the `gh` CLI. If `gh pr` / `gh run` porcelain is unavailable (e.g., Claude Code cloud sessions allow only `gh api`), use the equivalent REST calls via `gh api` (`repos/{owner}/{repo}/pulls`, `.../actions/runs`, `.../pulls/{n}/merge`) or a connected GitHub MCP server:
 
 1. **Sync Check**: `git fetch --prune`; if `origin/<base>` moved (`git rev-list --count HEAD..origin/<base>` > 0), rebase onto `origin/<base>` and re-run E2E before pushing.
 2. **Push (the run's only push)**: `git push -u origin <integration-branch>`.
