@@ -18,6 +18,7 @@ Idea / Discussion / Spec / Docs
 /implement-tasks <M#-tasks.md>   ──▶ feat/<slug> branch + parallel worktrees (/implement-task per task)
                                      → spec + code + security review → full E2E → /project-context sync
                                      → PLAN.md marked done → single push → PR → CI → merge
+                                     (or: merge into main locally → push main, no PR/CI)
   ▼
   (or, hands-off) /auto-deliver <M#… | M#/T## | all>  ──▶ /plan-tasks → /implement-tasks per milestone, no pauses;
                                      tested → committed → merged into main locally → pushed (no PR/CI);
@@ -37,6 +38,26 @@ Supporting loops: `/security-check` before shipping (also run automatically by `
 - **GitHub is for version control only**: no GitHub Issues. Bugs and ideas go into the plan's `Backlog` via chat.
 - **Approval gates**: every skill that writes files or ships stops for your approval first, except under `/auto-deliver`, where the agent answers each gate itself through a two-pass decision protocol and logs every decision for audit.
 
+## Hands-off Delivery (`/auto-deliver`)
+
+Once `/plan-project` has written `PLAN.md`, `/auto-deliver` runs the rest of the flow without stopping for questions:
+
+```text
+/auto-deliver [PLAN.md] <M2 | M2..M4 | M3/T02,T05 | tasks-file | slug:M2 | all> [--ship merge|pr|local]
+  for each milestone, in dependency order:
+    /plan-tasks      (reused if an up-to-date task file exists)
+    /implement-tasks (parallel tasks, TDD, spec + code + security review, context sync)
+    full check / e2e / build + exit gate green → everything committed
+    → merge --no-ff into main locally → push main  (no PR, no CI wait)
+  → run report: delivered / stopped / skipped, decisions to review first, one next command
+```
+
+- **No questions.** Wherever a skill would stop for your approval, the agent decides itself in two passes: a first pick, then a second review against `PLAN.md`, the code, and project docs, with the best counter-argument and a check on whether the choice can be undone. It prefers what the plan says, then the skill's recommended option, then the smallest, most reversible change.
+- **Audit log.** Every decision (question, options, both passes, confidence, whether it can be undone) is written to `docs/plans/<slug>/auto-runs/<date>-<run-id>.md` and merged with the milestone. Decisions it was unsure about that can't be undone are listed under "Review first" in the run report.
+- **Local tests are the release gate.** By default (`--ship merge`), nothing merges until the full verification contract and the milestone's exit gate pass and the security check isn't blocking. If `origin/main` moved, it rebases and retests before merging. It never force-pushes. If the push to `main` is refused, it pushes the milestone branch instead and stops. `--ship pr` opens a PR and watches CI without merging; `--ship local` merges locally without pushing.
+- **Hard stops, not questions.** Tests still red after retries, a blocking security verdict (accepting risk stays your call), missing manual setup or secrets, unrelated uncommitted changes, or a refused push. The run stops that milestone and its dependents, logs what would unblock it, and continues with independent work.
+- **Your own commands still ask.** When you run `/plan-tasks`, `/implement-tasks`, or `/implement-task` yourself, every approval gate stops as before. The automatic answers apply only inside an `/auto-deliver` run.
+
 ## Skills Catalog
 
 ### Planning & Design
@@ -51,8 +72,8 @@ Supporting loops: `/security-check` before shipping (also run automatically by `
 ### Implementation & Debugging
 | Skill | What it does | Typical use case |
 | :--- | :--- | :--- |
-| [`implement-tasks`](./skills/implement-tasks/SKILL.md) | Delivers a whole task DAG on a `feat/<slug>` branch: runs independent tasks in parallel git worktrees via `/implement-task`, records progress in git, resumes interrupted runs, reviews (project → harness → fallback reviewer, plus a spec check), runs full E2E, syncs project context, marks the milestone done, then—after your OK—pushes once, opens the PR, waits for CI, and merges. *Manual-only in Claude Code.* | `/implement-tasks docs/plans/habits/tasks/M2-tasks.md`. If the session dies, rerun the same command to resume. |
-| [`auto-deliver`](./skills/auto-deliver/SKILL.md) | Hands-off delivery once `/plan-project` is done: takes one or more milestones or tasks (`M2`, `M2..M4`, `M3/T02`, `all`, `slug:M2`), orders them by dependency, and runs `/plan-tasks` → `/implement-tasks` for each without pausing. Each milestone is fully tested, committed, merged into `main` locally, and pushed (no PR, no CI wait) before the next one starts. Every gate question goes through a two-pass decision protocol and is logged to `docs/plans/<slug>/auto-runs/<run-id>.md`. Red tests or CI, a `BLOCKED` security verdict, or missing manual prerequisites stop only the affected milestone. *Manual-only in Claude Code.* | *"Build M2 through M4 while I'm out"* → `/auto-deliver docs/plans/habits/PLAN.md M2..M4`, then review the run report's "Review first" decisions. |
+| [`implement-tasks`](./skills/implement-tasks/SKILL.md) | Delivers a whole task DAG on a `feat/<slug>` branch: runs independent tasks in parallel git worktrees via `/implement-task`, records progress in git, resumes interrupted runs, reviews (project → harness → fallback reviewer, plus a spec check), runs full E2E, syncs project context, marks the milestone done, then, after your OK, ships one of three ways: push, PR, wait for CI, merge; push and open a PR only; or merge into `main` locally and push `main` with no PR or CI. *Manual-only in Claude Code.* | `/implement-tasks docs/plans/habits/tasks/M2-tasks.md`. If the session dies, rerun the same command to resume. |
+| [`auto-deliver`](./skills/auto-deliver/SKILL.md) | Hands-off delivery once `/plan-project` is done: takes one or more milestones or tasks (`M2`, `M2..M4`, `M3/T02`, `all`, `slug:M2`), orders them by dependency, and runs `/plan-tasks` → `/implement-tasks` for each without pausing. Each milestone is fully tested, committed, merged into `main` locally, and pushed (no PR, no CI wait) before the next one starts. Every gate question goes through a two-pass decision protocol and is logged to `docs/plans/<slug>/auto-runs/<run-id>.md`. Red tests, a `BLOCKED` security verdict, missing manual prerequisites, or a refused push stop only the affected milestone. See [Hands-off Delivery](#hands-off-delivery-auto-deliver). *Manual-only in Claude Code.* | *"Build M2 through M4 while I'm out"* → `/auto-deliver docs/plans/habits/PLAN.md M2..M4`, then review the run report's "Review first" decisions. |
 | [`implement-task`](./skills/implement-task/SKILL.md) | One bug fix, feature, or refactor with gates: confirm root cause or plan and testing seams → red–green TDD → two-axis review → one tagged local commit. | *"The date picker shows the wrong week on Sundays—fix it"* → `/implement-task`. |
 | [`security-check`](./skills/security-check/SKILL.md) | Security review that works the same in every harness: installed scanners (secrets via `gitleaks`, vulnerable dependencies via `osv-scanner`/ecosystem auditors, risky patterns via `semgrep`), then a reviewer (project-defined → Claude Code `/security-review` → bundled [`CHECKLIST.md`](./skills/security-check/CHECKLIST.md)), then the milestone's security considerations. Critical/high findings block shipping unless recorded in `docs/security/accepted-risks.md` with a reason and expiry. | Milestone adds login and file uploads → `/implement-tasks` runs it in Phase 4; or manually: `/security-check full` on a repo you just adopted. |
 | [`diagnosing-bugs`](./skills/diagnosing-bugs/SKILL.md) | Six-phase loop for hard, flaky, or performance bugs: build a fast failing repro, minimize, rank hypotheses, instrument with tagged logs, fix with a regression test, clean up. | *"Checkout fails about 1 in 20 times in CI"* → `/diagnosing-bugs`. |
