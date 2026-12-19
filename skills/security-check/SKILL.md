@@ -61,7 +61,7 @@ If the milestone has **Security considerations** (assets, trust boundaries, abus
   - A finding matching an **unexpired** accepted risk is reported as `accepted` and does not block.
   - An **expired** acceptance blocks again until renewed or fixed.
 
-**Accepted-risk entry format** (added only with explicit user approval):
+**Accepted-risk entry format** (added only with explicit user approval, never by an autonomous run such as `/auto-deliver`):
 ```markdown
 ## <short title>
 - **Finding:** <scanner rule / checklist item + file:line>

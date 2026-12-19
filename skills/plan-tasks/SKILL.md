@@ -63,7 +63,7 @@ Confirm with the user before writing files:
   - From a build plan: **`docs/plans/<slug>/tasks/M<N>-tasks.md`** *(Recommended)*
   - Standalone: **`docs/tasks/<slug>.md`** *(Recommended)*, `<scratch_dir>/<slug>-tasks.md` (same-session ephemeral), or chat-only.
 
-**STOP** until the user approves.
+**STOP** until the user approves. *(Only exception: when `/auto-deliver` runs this skill, the agent answers this gate itself through that skill's Decision Protocol, logs the answer, and writes to the Recommended path. When a user invokes `/plan-tasks` directly, it always stops here.)*
 
 ## 5. Write Approved Task DAG
 
