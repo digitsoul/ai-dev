@@ -5,7 +5,7 @@ argument-hint: "[task description | issue]"
 ---
 # Single-Task Implementation Workflow
 
-Follow this gated 7-step workflow for any individual bug fix, feature, or refactor. Never skip a user-approval gate unless the user combines steps (or `/implement-tasks` invokes this skill in Autonomous mode after master DAG approval, which satisfies Steps 1 & 3).
+Follow this gated 7-step workflow for any individual bug fix, feature, or refactor. Never skip a user-approval gate unless the user combines steps (or `/implement-tasks` invokes this skill in Autonomous mode after master DAG approval, which satisfies Steps 1 & 3; under `/auto-deliver`, any remaining question is answered and logged through its Decision Protocol rather than asked).
 
 ```text
 Bug     ──▶ [1. Confirm Root Cause] ──▶ (User Agrees) ──┐

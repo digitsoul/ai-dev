@@ -94,7 +94,7 @@ Called by `/implement-tasks` Phase 4 (before the plan-completion commit), or man
    - a significant, hard-to-reverse decision made during delivery → new `docs/decisions/NNNN-*.md`
    - changed verification commands, conventions, or guardrails → `AGENTS.md`
 3. **Minimal updates**: edit only affected sections; never rewrite files wholesale or restate code. If nothing drifted, change nothing and say so.
-4. **Commit** the doc updates as one clean commit on the current branch (`docs: sync project context for <milestone>`). When called standalone, show the diff and wait for approval first.
+4. **Commit** the doc updates as one clean commit on the current branch (`docs: sync project context for <milestone>`). When called standalone, show the diff and wait for approval first (when `/implement-tasks` calls it, including under `/auto-deliver`, it commits directly).
 
 ## Rules
 - Context files describe **stable truth**; plans (`docs/plans/`) describe intent. Never copy `PLAN.md` content into them—link it.

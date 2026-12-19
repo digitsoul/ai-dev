@@ -31,11 +31,11 @@ Task File / Prompt
 
 ## Non-Negotiable Rules
 
-1. **Respect both gates & push once**: Never edit files before Phase 1 approval, and never push/open PR/merge/delete branches before Phase 5 confirmation. The integration branch is pushed **exactly once**, in Phase 6, after all tasks are done and verified—no per-task or checkpoint pushes.
+1. **Respect both gates & push once** *(under `/auto-deliver`, the agent answers every gate and question in this skill itself, using that skill's Gate Overrides and Decision Protocol, and logs each answer; everything else here still applies. When a user invokes `/implement-tasks` directly, every gate stops)*: Never edit files before Phase 1 approval, and never push/open PR/merge/delete branches before Phase 5 confirmation. The integration branch is pushed **exactly once**, in Phase 6, after all tasks are done and verified—no per-task or checkpoint pushes.
 2. **Sparse context pointers**: Pass subagents pointers (worktree path, shared `exploration.md`, task spec, owned files, prior commits)—never copy-paste codebase dumps.
 3. **Serialize hotspot conflicts**: Never run parallel tasks touching overlapping files, shared routers/registries, migrations/schemas, or lockfiles (`go.mod`, `package-lock.json`).
 4. **Verify before advancing**: Never merge untested work or ship with failing E2E/CI checks.
-5. **Safe Git & Truth Hygiene**: Auto-detect the real default base branch (`master`/`main`), never force-push without approval, always clean up temporary worktrees, **never** commit ephemeral run scratch (`exploration.md`, `progress.md`) or throwaway `/prototype` files to the repo, and only update `PLAN.md` (`Status` + `Delivery record`), the task DAG file, and project context docs (via `/project-context sync`) on `<integration-branch>` so doc updates merge atomically with the PR.
+5. **Safe Git & Truth Hygiene**: Auto-detect the real default base branch (`master`/`main`), never force-push without approval, always clean up temporary worktrees, **never** commit ephemeral run scratch (`exploration.md`, `progress.md`) or throwaway `/prototype` files to the repo, and only update `PLAN.md` (`Status` + `Delivery record`), the task DAG file, project context docs (via `/project-context sync`), and any `/auto-deliver` audit log on `<integration-branch>` so doc updates merge atomically with the PR.
 6. **Git is the progress record**: every task commit is titled `<type>(M<N>/T<NN>): <summary>`, and the task file's per-task `Status` is updated to `done (<sha>)` on `<integration-branch>` as tasks merge. `progress.md` is only a cache that can always be rebuilt.
 
 ## Phase 0 — Resume Check (Always First)

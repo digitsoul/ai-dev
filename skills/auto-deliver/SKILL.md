@@ -1,0 +1,172 @@
+---
+name: auto-deliver
+description: Hands-off delivery after /plan-project. Takes one or more milestones or tasks (across one or more PLAN.md files), then runs /plan-tasks and /implement-tasks (including ship) for each in dependency order without pausing. Every gate question is answered by the agent through a two-pass decision protocol and written to an audit log. Use when the user invokes /auto-deliver or asks to run milestones end-to-end without confirmations.
+argument-hint: "[PLAN.md] <M# | M#..M# | M#/T## | tasks-file | slug:M# | all>... [--ship full|pr|local]"
+disable-model-invocation: true
+---
+# Autonomous Milestone & Task Delivery
+
+Run the build-plan workflow for the requested items with **no pauses for questions**: `/plan-tasks` → `/implement-tasks` (review, E2E, context sync, ship), one milestone at a time. Each gate in those skills is answered by **you**, using the [Decision Protocol](#decision-protocol), and every answer goes into a committed **audit log**.
+
+```text
+/auto-deliver <items>
+  ▼
+[0. Preflight] ──▶ resolve items → milestone queue (topological) → open audit log
+  ▼
+┌─▶ [1. Plan]      /plan-tasks M<N>       (skip if an active task file already exists)
+│     ▼
+│   [2. Deliver]   /implement-tasks M<N>-tasks.md   (subset if task items were given)
+│     ▼
+│   [3. Ship]      per --ship mode → next milestone starts from the updated base
+│     ▼
+└── next milestone  (a hard stop skips this milestone and its dependents only)
+  ▼
+[4. Run Report] ──▶ delivered / stopped / skipped · decisions to review first · next command
+```
+
+## Contract
+
+1. **Never ask the user.** Don't use question tools (Claude Code: `AskUserQuestion`), don't end a turn waiting for an answer, and don't word a status update as a question. When a sub-skill says **STOP**, **confirm**, **ask**, or **offer**, apply the [Gate Overrides](#gate-overrides): settle it with the Decision Protocol, log it, and carry on.
+2. **Only this skill's run is autonomous.** The overrides apply only to sub-skills this run invokes. When a user invokes `/plan-tasks`, `/implement-tasks`, `/implement-task`, `/project-context`, or `/security-check` directly, every gate still stops, as each skill says.
+3. **Deciding is not the same as overriding safety.** Some situations would need permission the user hasn't given or facts you can't get. Those are [Hard Stops](#hard-stops), not questions. Record the stop and keep going with whatever doesn't depend on it.
+4. **Sub-skills stay in charge of their steps.** Follow their phases, storage rules, commit tags, single push, and Non-Negotiable Rules exactly. This skill only replaces *who answers the gates*.
+5. **Invoking this skill is the user's authorization** to push, open PRs, and merge according to `--ship` (default `full`), but only once every verification, security, and CI gate is green. It never authorizes force-pushes, history rewrites, deleting branches other than the run's own integration and temp branches, or accepting security risks.
+
+## Inputs
+
+| Form | Meaning |
+| :--- | :--- |
+| `M2` | One milestone of the plan (the plan is the first argument, or the only `docs/plans/*/PLAN.md`) |
+| `M2 M4`, `M2..M4` | Several milestones; ranges include both ends |
+| `all` | Every milestone not yet `done`, in roadmap order |
+| `M3/T02`, `M3/T02,T05` | Only these tasks of `M3` (their unfinished `blocked_by` tasks are added automatically and logged) |
+| `docs/plans/<slug>/tasks/M3-tasks.md`, `docs/tasks/<slug>.md` | An existing task DAG: skip planning, deliver it |
+| `<slug>:M2`, `docs/plans/<slug>/PLAN.md#M2` | A milestone of a specific project, for runs that span several plans |
+| `--ship full` *(default)* · `pr` · `local` | Passed to the `/implement-tasks` ship gate (see [Phase 3](#phase-3--shipping--chaining)) |
+
+Don't ask about anything that can't be resolved. Pick the reading that best fits the repo, log it as a decision, and continue. For example: `M2` with two plans and no slug → the plan whose `M2` isn't `done` and was most recently changed in git. If no reading fits at all, that's a hard stop for that item.
+
+## Phase 0 — Preflight (Read-Only Until the Log Is Opened)
+
+1. **Resolve items** into a queue of `(plan, milestone, task-subset?)`. Drop milestones already `done` (log as `skipped: already done`). Add a missing blocking milestone **only if** it is `not_started`/`in_progress` and the user asked for a range or `all`. Otherwise its dependents become `skipped: blocked by M<k>` (no scope is quietly added beyond what the user asked for).
+2. **Order** the queue topologically by each plan's `Blocked By` edges, using roadmap order for ties; for multiple projects, keep the order given.
+3. **Git & environment checks**: clean working tree (`git status --porcelain`), base branch detected, verification contract (`check` / `e2e` / `build`) found in `AGENTS.md`, remote + `gh` reachable for `--ship full|pr`. Missing contract → not a stop: `/plan-tasks` adds the prefactor task its rules require. Unrelated uncommitted edits → [hard stop](#hard-stops) for the whole run (nothing has changed yet).
+4. **Resume detection**: an existing `feat/<slug>` branch or active task file means an interrupted run. Continue it (the `/implement-tasks` Phase 0 resume is approved by the protocol) rather than starting over.
+5. **Open the audit log** (see [Audit Log](#audit-log)) and write the run header: inputs as given, resolved queue, ship mode, base branch, start time, and the Phase 0 decisions.
+
+## Phase 1 — Plan the Milestone (`/plan-tasks`)
+
+- **Skip** when `docs/plans/<slug>/tasks/M<N>-tasks.md` exists with `Status: active` and still matches `PLAN.md#M<N>`. Log `reused task file`. If it's stale (for example the milestone was revised after it was written), re-plan and log why.
+- Otherwise run `/plan-tasks <plan> M<N>` with these gates answered by the protocol:
+  - **Prerequisite check**: blocking milestone not `done` → this milestone is `skipped`. An unprovisioned `[manual → /setup-wizard]` item → hard stop for this milestone (generate the `/setup-wizard` script under `<scratch_dir>` so the user has it ready, but never run its manual steps).
+  - **Open decisions / risks**: settle each one through the protocol. A fuzzy UI or state machine noted as `Validate with /prototype` → choose the simplest option that fits the spec, and record that it wasn't prototype-validated as a `Revisit if` note.
+  - **Quiz Gate** (granularity, seams, edges, path): first re-check the DAG yourself (vertical slices, real blocking edges, hotspots serialized, acyclic), fix what the second pass finds, and write to the **Recommended** path.
+- Write the task file. Don't commit it yet: `/implement-tasks` Phase 2 commits it onto the integration branch, along with the audit log.
+
+## Phase 2 — Deliver the Milestone (`/implement-tasks`)
+
+Follow `/implement-tasks` from Phase 0 to Phase 6, with these overrides:
+
+| Gate in `/implement-tasks` | Autonomous answer |
+| :--- | :--- |
+| Phase 0 resume summary | Approve resuming. Merge a leftover worktree's commits only if its tests pass when re-run. Otherwise discard it (only `<integration-branch>--*` temp branches) and re-run the task |
+| Phase 1 plan & mode | **Autonomous per-task** mode. Approve the DAG after your own validation pass. A task subset → deliver only those tasks plus their unfinished blockers; the milestone stays `in_progress` and the task file stays `active` |
+| Phase 1 "ask about product/scope ambiguities" | Decide using the protocol (the spec and `PLAN.md` come first) |
+| Phase 2 unrelated edits | Hard stop (Phase 0 should have caught this) |
+| Phase 3 worker failure | One recovery message as the skill allows, then **one** fresh worker retry with the failure notes. Still red → mark the task `failed`, skip its dependents, finish the independent tasks, then stop this milestone before Phase 5 (no partial ship) |
+| Phase 4 review findings | Fix every `CRITICAL`/`IMPORTANT`. Settle a disputed finding through the protocol (fixing it is the default) |
+| Phase 4 security `BLOCKED` | Fix the findings and re-run `/security-check`. Still `BLOCKED` → hard stop. **Never** add entries to `docs/security/accepted-risks.md` |
+| Phase 4 `/project-context sync` | Commit the sync without the standalone diff-approval step (it's running inside a delivery) |
+| Phase 5 ship gate | Pick the `--ship` mode (default `full`) |
+| Phase 6 CI failure | Up to the skill's **2** auto-fix cycles. Still red → hard stop: leave the PR open, don't merge |
+| Phase 6 repo has no CI | `full`: merge only after the local verification contract passes in full at the pushed SHA, and log it as a one-way-door decision |
+
+Also:
+- `/implement-task` Steps 1 & 3 are already covered by the approved master plan (Autonomous mode). For a **bug** task, the root cause is confirmed through the protocol: evidence plus a reproducing failing test stand in for the user's agreement.
+- In the Phase 4 `Delivery record` friction summary, add: `auto-decisions: <n> (low-confidence: <k>, one-way: <j>), log: <audit-log path>`.
+
+## Phase 3 — Shipping & Chaining
+
+| `--ship` | After milestone `M<N>` | Next milestone starts from |
+| :--- | :--- | :--- |
+| `full` *(default)* | Push → PR → CI green → merge → drop branch (the `/implement-tasks` "Full ship" option) | Updated `<base>` |
+| `pr` | Push → PR → CI watched, not merged | `M<N>`'s integration branch (stacked branch, so the next PR targets it). Logged |
+| `local` | Nothing pushed | `M<N>`'s integration branch (stacked). Logged |
+
+`full` is the default because later milestones are built on earlier ones being `done` on the base, and stacked unmerged branches get riskier with every milestone. A stopped milestone is never shipped, so its dependents are skipped instead of being stacked on top of red work.
+
+## Decision Protocol
+
+Use this for **every** question a gate, a sub-skill, or your own uncertainty would otherwise put to the user. It isn't a formality: the second pass is where you catch a wrong first instinct.
+
+1. **Frame**: write the question and the realistic options (2–4), including the sub-skill's **Recommended** option if there is one.
+2. **First pass**: pick an option and give the reason in one or two sentences.
+3. **Second pass (think twice)**: before you commit to it:
+   - Re-read the evidence that matters: `PLAN.md` (spec, key decisions, milestone, out-of-scope), the task file, `AGENTS.md` / `docs/ARCHITECTURE.md` / `docs/decisions/`, and the actual code.
+   - Make the strongest case for the best alternative.
+   - Check whether the choice can be undone (two-way door) or not (one-way: schema/data migrations, public API/contract changes, deletions, merges, external side effects).
+   - Keep or switch, and say why.
+4. **Choose by this order of precedence**:
+   1. What `PLAN.md` / the spec / settled decisions already say. Never contradict them; a needed spec change is logged as a **Revise-mode proposal** for `/plan-project` in the run report, never edited into `PLAN.md`.
+   2. The sub-skill's **Recommended** option.
+   3. Existing repo conventions and the smallest change that meets the acceptance criteria.
+   4. Between one-way doors: the most conservative, reversible option (additive over destructive, behind an existing seam, no new dependencies unless the plan names them).
+5. **Rate confidence**: `high` (evidence decides it), `medium` (a judgment call between reasonable options), `low` (a real guess). `low` + one-way door → take the conservative option **and** add the decision to "Review first" in the run report.
+6. **Log** the entry before acting on it.
+
+## Hard Stops
+
+These aren't questions to settle. They're situations where continuing would need permission the user hasn't given or facts you can't get. Don't ask: **stop the affected milestone (and skip its dependents), log the reason and what would unblock it, keep going with independent items, and report.**
+
+- Tests, E2E, or the exit gate still red after the allowed recovery attempts; CI still red after 2 auto-fix cycles.
+- Security verdict still `BLOCKED` after fixing (accepting risk belongs to the user).
+- Missing manual prerequisites, credentials, secrets, paid services, or access the agent can't provision.
+- Unrelated uncommitted changes in the working tree (stops the whole run before anything changes).
+- Anything that would need a force-push, history rewrite, deleting work you didn't create in this run, or changing repo settings or branch protection.
+- A merge conflict with `origin/<base>` that can't be resolved while keeping both sides' tested behavior.
+- A requested item that doesn't match any plan, milestone, or task.
+
+## Audit Log
+
+- **Path**: `docs/plans/<slug>/auto-runs/<YYYY-MM-DD>-<run-id>.md` (for a standalone task file: `docs/auto-runs/<YYYY-MM-DD>-<run-id>.md`; for a run across several plans: one log per plan). Write it to the working tree **as you go**. It's committed on each milestone's integration branch together with the task file (Phase 2) and the completion commit (Phase 4), so it merges with the milestone's PR and stays in history. For `--ship full`, the next milestone's branch starts from the merged base, which already has the log, and appends to it.
+- It's an allowed integration-branch doc next to `PLAN.md`, the task file, and the context docs. Never write secrets, tokens, or personal data in it.
+
+```markdown
+# Auto-deliver run <run-id> — <YYYY-MM-DD>
+
+- **Invocation:** `/auto-deliver <args as given>`
+- **Queue:** M2 → M3 (M3/T02,T05 + blocker T01) · **Ship:** full · **Base:** main
+- **Outcome:** *(filled at the end)* delivered M2 (PR #12, merged abc123); M3 stopped (CI red)
+
+## Decisions
+
+### D01 · Preflight · Which plan does `M2` refer to?
+- **Where:** Phase 0 / item resolution
+- **Options:** A) `docs/plans/habits/PLAN.md` · B) `docs/plans/admin/PLAN.md`
+- **First pass:** A — only `habits` has `M2` not done.
+- **Second pass:** checked that `admin` M2 is `done` (Delivery record 2026-11-02); no counter-evidence. Keep A.
+- **Decision:** A · **Confidence:** high · **Door:** two-way
+- **Revisit if:** the user meant to re-open `admin` M2.
+
+## Hard stops
+- *(none | milestone · reason · what would unblock it)*
+```
+
+## Phase 4 — Run Report
+
+At the end of the run (or once nothing runnable is left), finish the log's **Outcome** and report:
+1. A table: item → status (`delivered` / `pr-open` / `local` / `stopped` / `skipped`) → branch, PR URL, merged SHA.
+2. **Review first**: low-confidence or one-way decisions (IDs and one-line summaries, linked to the log).
+3. Hard stops, each with what would unblock it, and any Revise-mode proposals for `/plan-project`.
+4. Decision counts, the audit log link, and exactly **one** next command (for example `/auto-deliver M4`, `/lessons-learned M3`, or `/setup-wizard` for a blocked prerequisite).
+
+## Harness Notes
+
+| Term in this skill | Claude Code | Antigravity |
+| :--- | :--- | :--- |
+| Invoke a sub-skill | `Skill` tool. `implement-tasks` sets `disable-model-invocation: true`, so read its `SKILL.md` from the sibling skill folder (`${CLAUDE_SKILL_DIR}/../implement-tasks/SKILL.md`, or the installed plugin/skills directory) and follow it | Load the skill from the folder it was installed in |
+| Question tool to never call | `AskUserQuestion` | Any prompt-the-user tool |
+| Worker / review subagents, `<scratch_dir>` | As in `/implement-tasks` Harness Notes | As in `/implement-tasks` Harness Notes |
+| Waiting for CI or background workers | Completion notifications, PR-activity subscriptions, or `Monitor` (no sleep loops). Keep working in the same run, without ending the turn to "check back" | Task notifications |
+
+If a sub-skill isn't installed, that's a hard stop for the whole run, reported at Preflight. Never improvise a replacement workflow.

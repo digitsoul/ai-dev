@@ -2,6 +2,10 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.4.0
+- Added `auto-deliver`: runs `/plan-tasks` → `/implement-tasks` for milestones or tasks back to back without pausing. The agent answers each gate through a two-pass decision protocol, and the decisions are logged to a committed audit file. Hard stops (red tests or CI, `BLOCKED` security verdict, missing manual prerequisites) halt only the affected milestone.
+- `plan-tasks`, `implement-tasks`, `implement-task`, `project-context`, `security-check`: say how their gates behave under `/auto-deliver`. Invoked directly, they still stop at every gate.
+
 ## 1.3.0
 - Added `security-check`: layered security review (scanners → reviewer → milestone security considerations) that blocks shipping on unaccepted critical/high findings.
 - Added `lessons-learned`: evidence-based lessons after each milestone, with `improve-skills` mode for updating these skills from repeated feedback.

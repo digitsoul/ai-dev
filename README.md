@@ -19,6 +19,9 @@ Idea / Discussion / Spec / Docs
                                      → spec + code + security review → full E2E → /project-context sync
                                      → PLAN.md marked done → single push → PR → CI → merge
   ▼
+  (or, hands-off) /auto-deliver <M#… | M#/T## | all>  ──▶ /plan-tasks → /implement-tasks per milestone, no pauses;
+                                     every gate answered by the agent + logged to docs/plans/<slug>/auto-runs/
+  ▼
 /lessons-learned M<N>            ──▶ evidence-based lessons → AGENTS.md / PLAN.md / skill feedback
   ▼
 /project-status                  ──▶ where are we? drift, blockers, backlog → one next command
@@ -31,7 +34,7 @@ Supporting loops: `/security-check` before shipping (also run automatically by `
 - **Verification contract**: each project defines `check`, `e2e`, and `build` commands in `AGENTS.md`; every skill runs those instead of guessing.
 - **Git is the progress record**: task commits are titled `<type>(M<N>/T<NN>): <summary>`, so interrupted runs resume from `git log` + the task file.
 - **GitHub is for version control only**: no GitHub Issues. Bugs and ideas go into the plan's `Backlog` via chat.
-- **Approval gates**: every skill that writes files or ships stops for your approval first.
+- **Approval gates**: every skill that writes files or ships stops for your approval first, except under `/auto-deliver`, where the agent answers each gate itself through a two-pass decision protocol and logs every decision for audit.
 
 ## Skills Catalog
 
@@ -48,6 +51,7 @@ Supporting loops: `/security-check` before shipping (also run automatically by `
 | Skill | What it does | Typical use case |
 | :--- | :--- | :--- |
 | [`implement-tasks`](./skills/implement-tasks/SKILL.md) | Delivers a whole task DAG on a `feat/<slug>` branch: runs independent tasks in parallel git worktrees via `/implement-task`, records progress in git, resumes interrupted runs, reviews (project → harness → fallback reviewer, plus a spec check), runs full E2E, syncs project context, marks the milestone done, then—after your OK—pushes once, opens the PR, waits for CI, and merges. *Manual-only in Claude Code.* | `/implement-tasks docs/plans/habits/tasks/M2-tasks.md`. If the session dies, rerun the same command to resume. |
+| [`auto-deliver`](./skills/auto-deliver/SKILL.md) | Hands-off delivery once `/plan-project` is done: takes one or more milestones or tasks (`M2`, `M2..M4`, `M3/T02`, `all`, `slug:M2`), orders them by dependency, and runs `/plan-tasks` → `/implement-tasks` (review, E2E, ship) for each without pausing. Every gate question goes through a two-pass decision protocol and is logged to `docs/plans/<slug>/auto-runs/<run-id>.md`. Red tests or CI, a `BLOCKED` security verdict, or missing manual prerequisites stop only the affected milestone. *Manual-only in Claude Code.* | *"Build M2 through M4 while I'm out"* → `/auto-deliver docs/plans/habits/PLAN.md M2..M4`, then review the run report's "Review first" decisions. |
 | [`implement-task`](./skills/implement-task/SKILL.md) | One bug fix, feature, or refactor with gates: confirm root cause or plan and testing seams → red–green TDD → two-axis review → one tagged local commit. | *"The date picker shows the wrong week on Sundays—fix it"* → `/implement-task`. |
 | [`security-check`](./skills/security-check/SKILL.md) | Security review that works the same in every harness: installed scanners (secrets via `gitleaks`, vulnerable dependencies via `osv-scanner`/ecosystem auditors, risky patterns via `semgrep`), then a reviewer (project-defined → Claude Code `/security-review` → bundled [`CHECKLIST.md`](./skills/security-check/CHECKLIST.md)), then the milestone's security considerations. Critical/high findings block shipping unless recorded in `docs/security/accepted-risks.md` with a reason and expiry. | Milestone adds login and file uploads → `/implement-tasks` runs it in Phase 4; or manually: `/security-check full` on a repo you just adopted. |
 | [`diagnosing-bugs`](./skills/diagnosing-bugs/SKILL.md) | Six-phase loop for hard, flaky, or performance bugs: build a fast failing repro, minimize, rank hypotheses, instrument with tagged logs, fix with a regression test, clean up. | *"Checkout fails about 1 in 20 times in CI"* → `/diagnosing-bugs`. |
@@ -88,7 +92,7 @@ Clone this repository and copy the desired folder(s) from `skills/` into your ag
 - **Antigravity:** `~/.gemini/config/skills/` (global; older builds use `~/.gemini/antigravity/skills/`) or `.agents/skills/` (per-repo; legacy `.agent/skills/` is still read)
 - **Codex:** `~/.codex/skills/` (global) or `.agents/skills/` (per-repo)
 
-Each skill folder is self-contained (no cross-folder file references), so you can install any subset.
+Each skill folder is self-contained (no cross-folder file references), so you can install any subset. `auto-deliver` runs other skills, so install it together with `plan-tasks`, `implement-tasks`, `implement-task`, `security-check`, and `project-context`.
 
 ## Harness Compatibility
 
@@ -110,7 +114,7 @@ The skills are written in harness-neutral terms, with short **Harness Notes** in
 | Security reviewer (after scanners and any project-defined review) | built-in `/security-review` | bundled `CHECKLIST.md` via a review subagent |
 | Bundled-script directory (`<SKILL_DIR>`) | `${CLAUDE_SKILL_DIR}` | folder the skill was loaded from |
 
-Claude Code also reads the optional `argument-hint` (slash-command autocomplete) and `disable-model-invocation` frontmatter fields. `implement-tasks` and `push-to-cloudflare` set `disable-model-invocation: true`, so Claude Code runs them only when you type the command. Other harnesses ignore these fields.
+Claude Code also reads the optional `argument-hint` (slash-command autocomplete) and `disable-model-invocation` frontmatter fields. `implement-tasks`, `auto-deliver`, and `push-to-cloudflare` set `disable-model-invocation: true`, so Claude Code runs them only when you type the command. Other harnesses ignore these fields.
 
 ## Validation
 
