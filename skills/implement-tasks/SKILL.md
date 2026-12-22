@@ -36,7 +36,7 @@ Task File / Prompt
 3. **Serialize hotspot conflicts**: Never run parallel tasks touching overlapping files, shared routers/registries, migrations/schemas, or lockfiles (`go.mod`, `package-lock.json`).
 4. **Verify before advancing**: Never merge untested work or ship with failing E2E/CI checks.
 5. **Safe Git & Truth Hygiene**: Auto-detect the real default base branch (`master`/`main`), never force-push without approval, always clean up temporary worktrees, **never** commit ephemeral run scratch (`exploration.md`, `progress.md`) or throwaway `/prototype` files to the repo, and only update `PLAN.md` (`Status` + `Delivery record`), the task DAG file, project context docs (via `/project-context sync`), and any `/auto-deliver` audit log on `<integration-branch>` so doc updates merge atomically with the PR.
-6. **Git is the progress record**: every task commit is titled `<type>(M<N>/T<NN>): <summary>`, and the task file's per-task `Status` is updated to `done (<sha>)` on `<integration-branch>` as tasks merge. `progress.md` is only a cache that can always be rebuilt.
+6. **Git is the progress record**: every task commit is titled `<type>(M<N>/T<NN>): <summary>` (for a standalone `docs/tasks/<slug>.md`, use `<slug>` in place of `M<N>` in every tag and commit title: `(<slug>/T<NN>)`). One commit per task; only when tasks run in sequence changed the same hunks and can't be split cleanly may they share one commit, tagged `(M<N>/T<a>-T<b>)` (or `(M<N>/T<a>,T<b>)` if not consecutive), with the reason in the commit body and the Friction notes. Then the task file's per-task `Status` is updated to `done (<sha>)` on `<integration-branch>` as tasks merge. `progress.md` is only a cache that can always be rebuilt.
 
 ## Phase 0 — Resume Check (Always First)
 
@@ -44,7 +44,7 @@ Before planning, detect an interrupted run for the same task file:
 1. Derive `<integration-branch>` (`feat/<slug>`) and look for it locally (`git branch --list`) and remotely (`git ls-remote --heads origin feat/<slug>`).
 2. **No branch** → fresh run; go to Phase 1.
 3. **Branch exists** → rebuild state without trusting scratch files:
-   - Done tasks = task-file entries marked `done (<sha>)` ∪ commits on the branch matching `(M<N>/T<NN>)` (`git log <base>..<integration-branch> --oneline`). Flag any mismatch.
+   - Done tasks = task-file entries marked `done (<sha>)` ∪ commits on the branch matching the rule 6 tags (`git log <base>..<integration-branch> --oneline`); a combined tag counts for every task it names. Flag any mismatch.
    - Inspect leftover worktrees and temp branches (`git worktree list`, `git branch --list '<integration-branch>--*'`): if a worker's worktree holds finished, tested commits, offer to merge them via the Phase 3 merge procedure; otherwise remove it (`git worktree remove --force` + `git branch -D`) after confirming with the user.
    - Re-initialize `progress.md` from this state.
 4. Present a **resume summary** (done / remaining tasks, recovered or discarded worktrees, next frontier) and ask the user to approve resuming. On approval, skip Phase 2's branch creation (check out the existing branch instead) and continue at Phase 3 with the remaining tasks. The original Phase 1 approval and mode carry over unless the user changes them.
@@ -111,6 +111,7 @@ Repeat until all tasks are `merged` (or skipped/aborted):
    - **Standards & Integration Axis**: Audit cross-task seams, duplicate helpers across parallel workers, project rules (`AGENTS.md`, `docs/ARCHITECTURE.md`), and test quality.
    - **Security Axis**: run `/security-check diff <base>` (installed scanners + security reviewer + the milestone's `Security considerations`). A `BLOCKED` verdict must be resolved—fixed, or the risk explicitly accepted by the user in `docs/security/accepted-risks.md`—before Phase 5.
    - Fix all `CRITICAL`/`IMPORTANT` issues in a clean commit on `<integration-branch>`.
+   - **Look for copies**: for each finding fixed, search the whole codebase (not just the diff) for the same pattern, and fix or report every match. List unfixed matches in the Phase 5 summary.
 3. **Full E2E & Verification Suite**: Run the verification contract (`check`, `e2e`, `build`)—all static checks, unit/integration suites, builds, and the full **E2E suite**—plus the milestone's exit gate check, if applicable. Fix, commit, and re-run until 100% green.
 4. **Context Sync**: Run `/project-context sync` on `<integration-branch>` against `git diff <base>..HEAD` so `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/decisions/`, and `AGENTS.md` reflect what this milestone changed (it commits nothing if nothing drifted).
 5. **Plan & Task Completion Commit**: Once 100% green:
@@ -151,7 +152,7 @@ Otherwise, execute only the confirmed steps using the `gh` CLI. If `gh pr` / `gh
    ```bash
    git checkout <base> && git pull --ff-only && git branch -d <integration-branch> && git fetch --prune && git status -sb
    ```
-   Report final merged SHA and PR URL. If sourced from `<plan-path>#M<N>`, also highlight the next newly unblocked milestone(s) in `<plan-path>` (e.g., `/plan-tasks <plan-path> M<next>`, noting any `[manual → /setup-wizard]` prerequisites or `/prototype` items), suggest `/lessons-learned M<N>` to capture what to improve, and `/project-status` for the full picture.
+   Report final merged SHA and PR URL. If sourced from `<plan-path>#M<N>`, also highlight the next newly unblocked milestone(s) in `<plan-path>` (e.g., `/plan-tasks <plan-path> M<next>`, noting any `[manual → /setup-wizard]` prerequisites or `/prototype` items), suggest `/lessons-learned M<N>` (standalone: `/lessons-learned docs/tasks/<slug>.md`) to capture what to improve, and `/project-status` for the full picture.
 
 ## Harness Notes
 

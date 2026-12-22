@@ -51,9 +51,9 @@ Don't ask about anything that can't be resolved. Pick the reading that best fits
 
 1. **Resolve items** into a queue of `(plan, milestone, task-subset?)`. Drop milestones already `done` (log as `skipped: already done`). Add a missing blocking milestone **only if** it is `not_started`/`in_progress` and the user asked for a range or `all`. Otherwise its dependents become `skipped: blocked by M<k>` (no scope is quietly added beyond what the user asked for).
 2. **Order** the queue topologically by each plan's `Blocked By` edges, using roadmap order for ties; for multiple projects, keep the order given.
-3. **Git & environment checks**: clean working tree (`git status --porcelain`), base branch detected, verification contract (`check` / `e2e` / `build`) found in `AGENTS.md`, remote reachable and `<base>` pushable (`git push --dry-run origin <base>`) for `--ship merge`, plus `gh` for `--ship pr`. Missing contract → not a stop: `/plan-tasks` adds the prefactor task its rules require. Unrelated uncommitted edits → [hard stop](#hard-stops) for the whole run (nothing has changed yet).
+3. **Git & environment checks**: clean working tree (`git status --porcelain`), base branch detected, verification contract (`check` / `e2e` / `build`) found in `AGENTS.md`, remote reachable and `<base>` pushable (`git push --dry-run origin <base>`) for `--ship merge`, plus `gh` for `--ship pr`. If `<base>` is not the repository's default branch (compare as in `/implement-tasks` Phase 1), it's not a stop: note that work will land on `<base>` only and a PR is still needed to reach the default branch. Missing contract → not a stop: `/plan-tasks` adds the prefactor task its rules require. Unrelated uncommitted edits → [hard stop](#hard-stops) for the whole run (nothing has changed yet).
 4. **Resume detection**: an existing `feat/<slug>` branch or active task file means an interrupted run. Continue it (the `/implement-tasks` Phase 0 resume is approved by the protocol) rather than starting over.
-5. **Open the audit log** (see [Audit Log](#audit-log)) and write the run header: inputs as given, resolved queue, ship mode, base branch, start time, and the Phase 0 decisions.
+5. **Open the audit log** (see [Audit Log](#audit-log)) and write the run header: inputs as given, resolved queue, ship mode, base branch (plus `PR still needed: <base> → <default>` when they differ), start time, and the Phase 0 decisions.
 
 ## Phase 1 — Plan the Milestone (`/plan-tasks`)
 
@@ -83,6 +83,7 @@ Follow `/implement-tasks` from Phase 0 to Phase 6, with these overrides:
 
 Also:
 - `/implement-task` Steps 1 & 3 are already covered by the approved master plan (Autonomous mode). For a **bug** task, the root cause is confirmed through the protocol: evidence plus a reproducing failing test stand in for the user's agreement.
+- Tasks that changed the same hunks may share one commit with a combined tag (`/implement-tasks` rule 6), but only with a logged decision.
 - In the Phase 4 `Delivery record` friction summary, add: `auto-decisions: <n> (low-confidence: <k>, one-way: <j>), log: <audit-log path>`.
 
 ## Phase 3 — Test, Commit, Merge & Push
@@ -173,7 +174,7 @@ These aren't questions to settle. They're situations where continuing would need
 ## Phase 4 — Run Report
 
 At the end of the run (or once nothing runnable is left), finish the log's **Outcome** and report:
-1. A table: item → status (`delivered` / `pushed-branch-only` / `pr-open` / `local` / `stopped` / `skipped`) → merge SHA on `<base>` (or branch / PR URL), plus the verification result at that SHA.
+1. A table: item → status (`delivered` / `pushed-branch-only` / `pr-open` / `local` / `stopped` / `skipped`) → merge SHA on `<base>` (or branch / PR URL), plus the verification result at that SHA. If `<base>` is not the default branch, say so directly above the table: `delivered` means merged into `<base>`, and a PR `<base>` → `<default>` is still needed.
 2. **Review first**: low-confidence or one-way decisions (IDs and one-line summaries, linked to the log).
 3. Hard stops, each with what would unblock it, and any Revise-mode proposals for `/plan-project`.
 4. Decision counts, the audit log link, and exactly **one** next command (for example `/auto-deliver M4`, `/lessons-learned M3`, or `/setup-wizard` for a blocked prerequisite).

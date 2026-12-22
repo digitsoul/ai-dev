@@ -81,7 +81,7 @@ Use the template below (keep `Owned area` as a lightweight hint for parallel wor
 - **Key Decisions:** <key architectural, schema, or contract decisions>
 - **Out of Scope:** <explicit exclusions and milestone deferrals>
 - **E2E Verification:** `<check / e2e / build commands from AGENTS.md + milestone exit gate>`
-- **Commit tag:** `(M<N>/T<NN>)` — every task commit is titled `<type>(M<N>/T<NN>): <summary>` so progress can be rebuilt from `git log`
+- **Commit tag:** `(M<N>/T<NN>)` — every task commit is titled `<type>(M<N>/T<NN>): <summary>` so progress can be rebuilt from `git log` *(standalone file: write `(<slug>/T<NN>)` here instead, with the `<slug>` of `docs/tasks/<slug>.md`)*
 
 ## Dependency Graph & Waves
 ```mermaid
