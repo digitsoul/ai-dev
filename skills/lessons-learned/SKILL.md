@@ -1,7 +1,7 @@
 ---
 name: lessons-learned
 description: Look back at a shipped milestone using evidence (git history, PR review comments, the PLAN.md delivery record, friction notes), write a short lessons note, and route each lesson to the right place—project rules, the plan, or a proposed skill change. In the skills repo, the improve-skills mode turns repeated skill feedback into approved skill updates. Use after a milestone ships, when asking "what can we do better", or invoking /lessons-learned.
-argument-hint: "[M# | PLAN.md M#] | improve-skills [feedback paths]"
+argument-hint: "[M# | PLAN.md M# | tasks-file] | improve-skills [feedback paths]"
 ---
 # Lessons Learned
 
@@ -17,6 +17,7 @@ Skills repo:  improve-skills: [Collect Feedback] ──▶ [Filter by Evidence] 
 | Mode | Where | What |
 | :--- | :--- | :--- |
 | `/lessons-learned [M#]` *(default)* | Any project | Review one shipped milestone (default: the most recent `done` milestone without a lessons note) |
+| `/lessons-learned docs/tasks/<slug>.md` | Any project | Review one delivered standalone task file (no parent `PLAN.md`) |
 | `/lessons-learned improve-skills [paths]` | This skills repo (`ai-dev`) | Turn collected skill feedback into proposed skill updates |
 
 ---
@@ -31,6 +32,8 @@ For milestone `M<N>` of `docs/plans/<slug>/PLAN.md`:
 - **PR**: review comments and CI runs for the milestone PR (GitHub is version control only—never Issues): `gh api repos/{owner}/{repo}/pulls/<n>/comments`, `.../pulls/<n>/reviews`, `.../actions/runs?branch=<branch>`.
 - **Run notes** *(if still present)*: `<scratch_dir>/runs/<run-id>/progress.md` friction section (`.scratch/` in Claude Code; `<artifact_dir>/scratch` in Antigravity). Treat as optional—scratch may be gone.
 - **Security**: `/security-check` verdicts and any accepted risks added during the milestone.
+
+For a **standalone task file** (`docs/tasks/<slug>.md`), there is no plan or delivery record: use the task file, commits tagged `(<slug>/T<NN>)`, the PR, and run notes. Everywhere below, `<slug>` replaces `M<N>`, so the note is `docs/lessons/<slug>.md`.
 
 ### 2. Find Patterns
 Compute a few numbers, then explain them:
@@ -57,7 +60,7 @@ Identify **what worked** (keep doing) and **what didn't** (with root cause, not 
 **Skill change proposal format** (append to `docs/lessons/skill-feedback.md`):
 ```markdown
 ## <YYYY-MM-DD> · <skill-name> · <short title>
-- **Project / milestone:** <repo> / M<N>
+- **Project / milestone:** <repo> / M<N> *(or the standalone task file path)*
 - **Evidence:** <what happened, with commit/PR links and numbers>
 - **Root cause in the skill:** <which step or rule caused or allowed it>
 - **Proposed change:** <exact wording or diff for the skill>

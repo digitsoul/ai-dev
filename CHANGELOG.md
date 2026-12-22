@@ -2,6 +2,13 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.5.0
+Each change below comes from a single feedback entry, applied as an approved exception to the two-milestone rule. The source projects are private, so the evidence is described without names or links.
+- `implement-tasks`, `implement-task`: after fixing a review finding, search the codebase for the same pattern. Evidence: a review fixed a double-click-confirms-delete flaw in one screen, but two other screens shipped with the same flaw and were fixed later.
+- `plan-tasks`, `implement-tasks`, `implement-task`, `lessons-learned`, `project-status`: standalone task files use the tag `(<slug>/T<NN>)` and the note `docs/lessons/<slug>.md`, and `/lessons-learned` accepts a task file path. Evidence: a standalone run had no `M<N>`, so its commit tag and note name were invented.
+- `auto-deliver`: says when a PR is still needed because the base is not the default branch. Evidence: a run "delivered" three milestones to a session branch, and they reached `main` only through a later PR.
+- `implement-tasks`, `auto-deliver`, `project-status`: allow a combined commit tag when tasks share hunks. Evidence: in the same run, two tasks edited the same lines of two files and shared one commit.
+
 ## 1.4.0
 - Added `auto-deliver`: runs `/plan-tasks` → `/implement-tasks` for milestones or tasks back to back without pausing. The agent answers each gate through a two-pass decision protocol, and the decisions are logged to a committed audit file. By default (`--ship merge`), each milestone is fully tested, committed, merged into the base branch locally with `--no-ff`, and pushed, with no PR or CI wait, so the next milestone starts from it. Hard stops (red tests, `BLOCKED` security verdict, missing manual prerequisites, a refused push) halt only the affected milestone.
 - `implement-tasks`: new ship option "Merge to base & push (no PR/CI)".

@@ -60,12 +60,12 @@ Present a concise plan:
    - **Spec Axis**: Missing requirements, wrong behavior, or unrequested scope creep.
    - **Standards & Test Quality Axis**: Edge cases, races, state leaks, refactoring/simplification opportunities, repo conventions, and test anti-patterns (implementation-coupled mocks, tautological assertions, missing negative cases).
 3. **Security axis (when relevant)**: if the task touches auth, permissions, user data, payments, secrets, file uploads, or other untrusted input, run `/security-check diff <base>` (scanners + security reviewer). Treat its `CRITICAL`/`HIGH` findings as `CRITICAL`.
-4. Fix all `CRITICAL` and `IMPORTANT` findings (plus clean `NIT` refactors), add seam regression tests, and re-run all checks.
+4. Fix all `CRITICAL` and `IMPORTANT` findings (plus clean `NIT` refactors), add seam regression tests, and re-run all checks. For each finding fixed, search the codebase for the same pattern: fix matches inside the task's owned area, and report the rest in Step 7.
 
 ## Step 6 — Atomic Local Commit (If Git-Managed)
 
 - If inside a git repo, stage **only** task files (`git add <paths>`, never `git add -A`) and commit locally with a clear message. Never push unless asked.
-- **Commit title**: `<type>(M<N>/T<NN>): <summary>` when the task comes from a task DAG (e.g., `feat(M2/T03): add invoice export`), so `/implement-tasks` and `/project-status` can rebuild progress from `git log`; otherwise `<type>: <summary>` following repo style.
+- **Commit title**: `<type>(M<N>/T<NN>): <summary>` when the task comes from a task DAG (e.g., `feat(M2/T03): add invoice export`; for a standalone `docs/tasks/<slug>.md`, `<type>(<slug>/T<NN>): <summary>`), so `/implement-tasks` and `/project-status` can rebuild progress from `git log`; otherwise `<type>: <summary>` following repo style.
 
 ## Step 7 — Final Summary
 

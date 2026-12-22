@@ -21,11 +21,11 @@ Give a fast, trustworthy snapshot of the delivery workflow and recommend **one**
   git status -sb
   git branch -a --list 'feat/*' '*feat/*'
   git worktree list
-  git log --oneline -n 20 --grep='(M[0-9]\+/T[0-9]\+)'   # task-tagged commits
+  git log --oneline -n 20 --grep='([[:alnum:]._-]\+/T[0-9]\+'   # task-tagged commits: (M2/T03), (<slug>/T03), (M2/T02-T03)
   ```
   For each `feat/<slug>` branch: whether it exists locally/remotely, commits ahead of base, and whether it is merged into base.
 - **Open PRs** *(optional; GitHub is version control only—never read Issues)*: `gh pr list --state open` or `gh api repos/{owner}/{repo}/pulls?state=open`. Skip silently if unavailable.
-- **Lessons**: `docs/lessons/M<N>.md` notes and `docs/lessons/skill-feedback.md` entries.
+- **Lessons**: `docs/lessons/M<N>.md` notes (standalone task files: `docs/lessons/<slug>.md`) and `docs/lessons/skill-feedback.md` entries.
 - **Scratch progress** *(cache only)*: `<scratch_dir>/runs/*/progress.md` if present (`.scratch/` in Claude Code; `<artifact_dir>/scratch` in Antigravity).
 - **Project context**: whether `AGENTS.md`, `CLAUDE.md` (pointer), `docs/ARCHITECTURE.md` (legacy `ARCHITECTURE_PLAN.md`), and `docs/GLOSSARY.md` exist, and whether `AGENTS.md` defines the verification contract (`check` / `e2e` / `build`).
 
@@ -34,7 +34,7 @@ Give a fast, trustworthy snapshot of the delivery workflow and recommend **one**
 Ground truth is git + code on the base branch. Flag every mismatch:
 - `PLAN.md` says `in_progress`, but no `feat/<slug>` branch exists locally or remotely → likely abandoned or lost run.
 - A `feat/<slug>` branch is merged into base, but its milestone is not `done` → missing plan-completion commit.
-- Task file marks tasks `done` that have no matching `(M<N>/T<NN>)` commit, or vice versa.
+- Task file marks tasks `done` that have no matching `(M<N>/T<NN>)` commit (standalone: `(<slug>/T<NN>)`), or vice versa. A combined tag such as `(M<N>/T02-T03)` counts for every task it names.
 - Stale worktrees (`git worktree list`) or temp branches `<integration-branch>--T<NN>` left behind.
 - A milestone is `not_started` but all its blockers are `done` → ready to plan.
 
@@ -47,7 +47,7 @@ Keep it to one screen:
 3. **Blockers** — unprovisioned `[manual → /setup-wizard]` prereqs, open decisions, pending `/prototype` spikes.
 4. **Drift warnings** — from Step 2, each with the command that fixes it.
 5. **Backlog** — item count per plan (and the 3 oldest items).
-6. **Lessons** — shipped milestones without a `docs/lessons/M<N>.md` note, and the number of entries in `docs/lessons/skill-feedback.md` not yet taken to the skills repo.
+6. **Lessons** — shipped milestones without a `docs/lessons/M<N>.md` note, `done` standalone task files without a `docs/lessons/<slug>.md` note, and the number of entries in `docs/lessons/skill-feedback.md` not yet taken to the skills repo.
 7. **Context health** — missing context files or verification contract; accepted risks in `docs/security/accepted-risks.md` that are expired or expire within 14 days; suggest `/codebase-design audit` if ≥3 milestones shipped since the last audit noted in `docs/decisions/` or `PLAN.md`.
 
 ## 4. One Recommended Next Command
@@ -59,7 +59,7 @@ End with exactly one recommendation, chosen by this priority:
 4. Missing context or verification contract → `/project-context init`
 5. Next ready milestone with no task file → `/plan-tasks docs/plans/<slug>/PLAN.md M<N>`
 6. Ready task file not yet executed → `/implement-tasks docs/plans/<slug>/tasks/M<N>-tasks.md`
-7. Shipped milestone without `docs/lessons/M<N>.md` → `/lessons-learned M<N>`
+7. Shipped milestone without `docs/lessons/M<N>.md` → `/lessons-learned M<N>`, or `done` standalone task file without `docs/lessons/<slug>.md` → `/lessons-learned docs/tasks/<slug>.md`
 8. No plan yet, or all milestones done → `/plan-project` (create, or Revise to triage the backlog)
 
 Format: `➡️ Next: <command> — <one-line reason>`. Mention runner-up options only if the choice is genuinely close.

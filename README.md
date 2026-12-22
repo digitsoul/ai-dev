@@ -34,7 +34,7 @@ Supporting loops: `/security-check` before shipping (also run automatically by `
 **Conventions shared by all skills**
 - **Truth hierarchy**: code on `main` > `PLAN.md` > task files > scratch. Scratch (`.scratch/` in Claude Code, `<artifact_dir>/scratch` in Antigravity) is never committed.
 - **Verification contract**: each project defines `check`, `e2e`, and `build` commands in `AGENTS.md`; every skill runs those instead of guessing.
-- **Git is the progress record**: task commits are titled `<type>(M<N>/T<NN>): <summary>`, so interrupted runs resume from `git log` + the task file.
+- **Git is the progress record**: task commits are titled `<type>(M<N>/T<NN>): <summary>` (`<slug>` replaces `M<N>` for a standalone `docs/tasks/<slug>.md`), so interrupted runs resume from `git log` + the task file.
 - **GitHub is for version control only**: no GitHub Issues. Bugs and ideas go into the plan's `Backlog` via chat.
 - **Approval gates**: every skill that writes files or ships stops for your approval first, except under `/auto-deliver`, where the agent answers each gate itself through a two-pass decision protocol and logs every decision for audit.
 
