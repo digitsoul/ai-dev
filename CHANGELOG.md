@@ -2,6 +2,9 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.8.0
+- `picturebook-studio`: added `STYLES.md`, a menu of 14 named art styles the user can pick from, mix, or replace with their own, each with a starting style block and known pitfalls. Reason: user request; the skill asked for an art style but offered no names to choose from. The style blocks have not been tested on generated art yet.
+
 ## 1.7.0
 - Added `picturebook-studio`, a rework of the user's own picture book skill. Evidence: in a finished 55-page book, 16 pages showed the same character beside the same window, captions drawn into the art shrank to about 10 points on a phone, and one page had stray digits in the picture. So it storyboards the whole book and checks it for look-alikes before drawing, plans which pictures return and what changes, keeps only the style identical between prompts, and typesets captions with a bundled offline script. The picture rules have not been tested on newly generated art yet.
 

@@ -1,6 +1,6 @@
 ---
 name: picturebook-studio
-description: Turn an idea, a theme, or a finished story into an illustrated picture book or chaptered storybook made for phones, with varied and imaginative pages, consistent characters, typeset captions, and a finished PDF, HTML, or EPUB. Also refreshes a finished book by finding look-alike pages and redrawing them. Use when the user wants to create a picture book, storybook, illustrated story, or simple one-picture-per-page comic, or says the pages of their book look too similar.
+description: Turn an idea, a theme, or a finished story into an illustrated picture book or chaptered storybook made for phones, in a style the user picks (manga, watercolor, retro, or their own), with varied and imaginative pages, consistent characters, typeset captions, and a finished PDF, HTML, or EPUB. Also refreshes a finished book by finding look-alike pages and redrawing them. Use when the user wants to create a picture book, storybook, illustrated story, or simple one-picture-per-page comic, or says the pages of their book look too similar.
 argument-hint: "[idea | story text or file | finished book to refresh]"
 ---
 # Picturebook Studio
@@ -32,7 +32,7 @@ Read what the user brought. Then ask only what changes the work, in one message,
 | Reader (age, read alone or aloud) | Ask, since it sets words and length |
 | Length | The fewest pages that carry the story |
 | Ending and tone | Propose one |
-| Art style | Propose two or three that fit this story |
+| Art style | Show the menu in [`STYLES.md`](./STYLES.md) with three marked as the best fit. The user picks, mixes, or describes their own |
 | Format: PDF, HTML, EPUB, or several | PDF |
 
 - **Theme only:** propose a premise with a main character who wants something, and one image that can return with a change.
@@ -52,7 +52,7 @@ For a long story, offer the text as a document the user can edit. When it comes 
 
 Read [`PICTURES.md`](./PICTURES.md). Then make, in order:
 
-1. **Style:** a short style block (medium, line, texture, light) and a color mood per chapter.
+1. **Style:** turn the chosen style into a style block using [`STYLES.md`](./STYLES.md), and give each chapter a color mood. If the user is unsure, offer the same scene painted in two or three styles.
 2. **Character sheet:** front, side, and back views, expressions, *active* poses, costume, and props. Expect the first try to miss. Ask which way to move it: more cartoon, more painterly, cuter, more worn.
 3. **Setting sheet**, only for places that appear on several pages.
 

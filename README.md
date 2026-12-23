@@ -93,7 +93,7 @@ Once `/plan-project` has written `PLAN.md`, `/auto-deliver` runs the rest of the
 ### Creative
 | Skill | What it does | Typical use case |
 | :--- | :--- | :--- |
-| [`picturebook-studio`](./skills/picturebook-studio/SKILL.md) | Turns an idea or a finished story into a picture book for phones: story check, character sheets, a storyboard that is checked for look-alike pages before anything is drawn, batches you approve, and typeset captions. A bundled offline script builds PDF, HTML, or EPUB. Can also refresh a finished book whose pages look too similar. Needs an image generator (built into Antigravity and the Gemini app; Claude Code needs an image tool or a Gemini API key). | *"Make a picture book about a robot who is afraid of the dark"* or *"Too many pages of my book look the same"* → `/picturebook-studio`. |
+| [`picturebook-studio`](./skills/picturebook-studio/SKILL.md) | Turns an idea or a finished story into a picture book for phones: story check, a menu of 14 art styles (or your own), character sheets, a storyboard that is checked for look-alike pages before anything is drawn, batches you approve, and typeset captions. A bundled offline script builds PDF, HTML, or EPUB. Can also refresh a finished book whose pages look too similar. Needs an image generator (built into Antigravity and the Gemini app; Claude Code needs an image tool or a Gemini API key). | *"Make a picture book about a robot who is afraid of the dark"* or *"Too many pages of my book look the same"* → `/picturebook-studio`. |
 
 ## Installation
 
