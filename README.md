@@ -90,6 +90,11 @@ Once `/plan-project` has written `PLAN.md`, `/auto-deliver` runs the rest of the
 | [`push-to-cloudflare`](./skills/push-to-cloudflare/SKILL.md) | Deploys static sites or Workers to Cloudflare: preflight checks → staged preview version with a live Preview URL → promote to production only after your confirmation. *Manual-only in Claude Code.* | After a milestone merges → `/push-to-cloudflare`, check the Preview URL, confirm publish. |
 | [`write-tutorial`](./skills/write-tutorial/SKILL.md) | Turns threads, slides, posts, videos, or docs into a long, verified, copy-pasteable step-by-step tutorial note (Markdown/Obsidian). | *"Turn this X thread about agent token savings into a tutorial note."* |
 
+### Creative
+| Skill | What it does | Typical use case |
+| :--- | :--- | :--- |
+| [`picturebook-studio`](./skills/picturebook-studio/SKILL.md) | Turns an idea or a finished story into a picture book for phones: story check, character sheets, a storyboard that is checked for look-alike pages before anything is drawn, batches you approve, and typeset captions. A bundled offline script builds PDF, HTML, or EPUB. Can also refresh a finished book whose pages look too similar. Needs an image generator (built into Antigravity and the Gemini app; Claude Code needs an image tool or a Gemini API key). | *"Make a picture book about a robot who is afraid of the dark"* or *"Too many pages of my book look the same"* → `/picturebook-studio`. |
+
 ## Installation
 
 ### Claude Code Plugin (local CLI and cloud sessions)
@@ -134,6 +139,7 @@ The skills are written in harness-neutral terms, with short **Harness Notes** in
 | Project rules files | `CLAUDE.md` containing `@AGENTS.md` (rules live in `AGENTS.md`) | `AGENTS.md` (optional `GEMINI.md` for overrides) |
 | Code reviewer (after any project-defined review skill) | built-in `/code-review` | built-in code-review agent |
 | Brainstorm mockups | HTML/SVG file rendered in the conversation, else a local file to open | `generative_ui` widget, or a generated image if a tool is available |
+| Picture book art | An image tool if one is listed, else the `gemini-api` command with an API key | built-in image generation |
 | Security reviewer (after scanners and any project-defined review) | built-in `/security-review` | bundled `CHECKLIST.md` via a review subagent |
 | Bundled-script directory (`<SKILL_DIR>`) | `${CLAUDE_SKILL_DIR}` | folder the skill was loaded from |
 
@@ -154,3 +160,4 @@ Parked ideas (e.g., enforced approval gates via hooks and branch protection) are
 ## Credits
 
 - [`brainstorm`](./skills/brainstorm/SKILL.md) adapts [`grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md) by Matt Pocock and [`brainstorming`](https://github.com/obra/superpowers/blob/main/skills/brainstorming/SKILL.md) by Jesse Vincent (both MIT; notices in [`NOTICE.md`](./skills/brainstorm/NOTICE.md)).
+- [`picturebook-studio`](./skills/picturebook-studio/SKILL.md) bundles the Source Serif Pro font by Adobe under the [SIL Open Font License](./skills/picturebook-studio/fonts/OFL.txt).

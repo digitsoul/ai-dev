@@ -2,6 +2,9 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.7.0
+- Added `picturebook-studio`, a rework of the user's own picture book skill. Evidence: in a finished 55-page book, 16 pages showed the same character beside the same window, captions drawn into the art shrank to about 10 points on a phone, and one page had stray digits in the picture. So it storyboards the whole book and checks it for look-alikes before drawing, plans which pictures return and what changes, keeps only the style identical between prompts, and typesets captions with a bundled offline script. The picture rules have not been tested on newly generated art yet.
+
 ## 1.6.0
 - Added `brainstorm`: combines Matt Pocock's `grilling` and superpowers' `brainstorming` into one interview for software and non-software ideas. It shows visuals in the chat without a server, hunts for problems with per-domain checklists, and ends in a confirmed brief. Reason: user request.
 - `brainstorm`: refined after one trial session, before release. It challenges a streak of "yes" answers, checks visuals against decisions and facts before recommending, compares approaches inside the rounds, and runs the problem hunt alongside the last questions. Evidence: the user accepted all 12 recommendations unchallenged, a storyboard contradicted a recommendation in the same message, and a wrong page count was accepted before it was corrected.

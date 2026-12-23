@@ -1,0 +1,100 @@
+# Tools Guide
+
+Only image making differs between tools. Planning, checking, and building are the same everywhere, and `scripts/build_book.py` works offline.
+
+`<SKILL_DIR>` is this skill's folder: `${CLAUDE_SKILL_DIR}` in Claude Code, the folder the skill was loaded from elsewhere.
+
+## Making Images
+
+| | Claude Code | Antigravity | Gemini app |
+| :--- | :--- | :--- | :--- |
+| Image maker | No built-in one. Use an image tool or MCP server if one is listed, otherwise the `gemini-api` command (below) | Built-in image generation | Built-in image generation |
+| Needs | A Gemini API key in `GEMINI_API_KEY`. Never ask for the key in the chat | Nothing extra | Nothing extra |
+| Formats to promise | PDF, HTML, EPUB | PDF, HTML, EPUB | PDF only, until a test shows the others can be downloaded |
+| Unconfirmed, so test first | Nothing known | Whether reference images and the 9:16 shape are accepted | Whether the script can read images made in the chat |
+
+**Installing in the Gemini app:** upload this folder as a .zip on the web or Mac app. Bundled Python can run there but has no internet access, so image making must use the app itself.
+
+**`gemini-api` in Claude Code:** check the current options with `gemini-api image --help`. The usual calls:
+
+```bash
+# New page, with references
+gemini-api image "<prompt>" -i sheets/pip.png --aspect-ratio 9:16 --image-size 2K --output-mime-type image/png --out art/p07-v1.png
+
+# Fix one thing
+gemini-api image "Change only the sky: make it empty and black. Keep everything else the same." -i art/p07-v1.png --aspect-ratio 9:16 --image-size 2K --output-mime-type image/png --out art/p07-v2.png
+```
+
+Image calls cost money. Before the first batch, tell the user how many pictures you plan to make, and make one page before making ten.
+
+## Two-Page Test
+
+Do this once per environment, before the storyboard:
+
+1. Make a character image. Then make **two different scenes** using it as a reference, one 9:16 and one 3:4.
+2. Is it recognizably the same character? Are the shapes right?
+3. Put both in a small `book.json` and run `build --draft` in the promised format. Can the user open the file?
+
+If references are ignored, repeat the full character description in each prompt and warn the user that the character will drift. If the script cannot reach the images, ask the user to save them and upload them again just before building, named `p01.png`, `p02.png`, and so on.
+
+## The Book Folder
+
+```text
+<book>/
+├── book.json     every page: text, storyboard, current image, status
+├── story.md      the locked story, for long books
+├── sheets/       approved character and setting sheets
+├── art/          p07-v1.png, p07-v2.png … (never overwrite a version)
+└── out/          finished files
+```
+
+In a tool without lasting files, give the user `book.json` at the end of every session and ask for it back at the next one.
+
+### `book.json`
+
+```json
+{
+  "title": "Pip and the Lamp",
+  "author": "",
+  "language": "en",
+  "style": { "caption_size": 18, "paper": "#f7f1e3", "ink": "#2b2118" },
+  "style_block": "Oil painting with visible dry brush strokes and soft grain",
+  "chapters": { "1": "night blue, one warm lamp", "2": "first green" },
+  "pages": [
+    { "id": "p01", "layout": "cover", "image": "art/p01-v1.png", "status": "approved",
+      "alt": "A small robot on a dark hill, holding up a lamp" },
+    { "id": "p02", "chapter": 1, "layout": "full", "text_area": "top",
+      "caption": "Still there?",
+      "picture_idea": "The moon floats in a bowl of soup, seen from above",
+      "subject": "bowl", "place": "table", "shot": "close", "angle": "straight down", "light": "lamp glow",
+      "alt": "Two robot hands around a bowl of soup with the moon reflected in it",
+      "image": "art/p02-v1.png", "status": "drawn" }
+  ]
+}
+```
+
+- `status`: `planned`, `drawn`, or `approved`. Only the user's approval sets `approved`.
+- `alt`: one sentence describing the picture, for readers who cannot see it. Required.
+- `caption`: `\n` forces a line break.
+- `returns`: only on planned returns, see [`PICTURES.md`](./PICTURES.md).
+- `style.font`: optional path to a `.ttf`, relative to `book.json`. The bundled Source Serif Pro has no Chinese, Japanese, or Korean, so those books need a font the user may embed.
+- `caption_size` is one size for the whole book, at least 16.
+- You may add your own fields, such as `notes`. The script ignores them.
+
+## Building
+
+```bash
+python3 "<SKILL_DIR>/scripts/build_book.py" --help
+```
+
+Needs Python with Pillow. With `reportlab` installed, PDF captions stay sharp and selectable; without it they become part of the page image.
+
+| Format | Good for | Limits |
+| :--- | :--- | :--- |
+| PDF | Sharing, opens almost anywhere | Picture descriptions (`alt`) are not included |
+| HTML | One scrolling file with everything inside and no scripts | Some phones only preview attached HTML files |
+| EPUB | Apple Books, Google Play Books | Kindle is unreliable, so do not promise it |
+
+**Not supported:** print files, facing pages, several comic panels with speech balloons, and writing that runs right to left or whose letters join or stack (Arabic, Hebrew, Hindi, Thai, and similar). Say so early.
+
+*The bundled font, Source Serif Pro by Adobe, is under the SIL Open Font License; see [`fonts/OFL.txt`](./fonts/OFL.txt).*
