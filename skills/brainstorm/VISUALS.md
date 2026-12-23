@@ -36,6 +36,7 @@ A question about a visual topic is not always a visual question. "Do we need a d
 - **Use believable content** taken from the user's idea, never lorem ipsum. Include an awkward case: a long name, an empty list, a zero.
 - **Match the fidelity to the decision.** Keep it plain and gray while deciding structure, and add color and type only when the look is the question. In an existing product, follow its current style.
 - **Self-contained:** one HTML file with inline CSS and JS, no CDN, no build step, readable on a phone and in light and dark mode.
-- **Check before showing.** Render it if you have a browser tool and look for overlaps, cut-off text, and errors. If you could not check it, say so.
+- **Check it against the decisions.** Compare every part, captions included, with what is settled and with what you are recommending in the same message. Fix mismatches first.
+- **Check that it renders.** Open it if you have a browser tool and look for overlaps, cut-off text, and errors. If you could not check it, say so.
 - **Revise in place.** After feedback, update the same mockup and say what changed. Go back to several options only when the direction itself is rejected.
 - **Mark mockups as throwaway.** They settle decisions and are not the start of the product code.

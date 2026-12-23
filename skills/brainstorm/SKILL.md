@@ -8,30 +8,31 @@ argument-hint: "[idea | file paths | URLs | plan to stress-test]"
 Work out with the user what they actually want, show it to them early, and find what is wrong with it while changing it is still cheap. The result is a short **brief** in the chat.
 
 ```text
-[1. Look first] ──▶ [2. Find the why] ──▶ [3. Rounds ⟲] ──▶ [4. Approaches] ──▶ [5. Problem hunt] ──▶ [6. Brief & confirm]
-                                              ▲                                        │
-                                              └──────── anything new goes back ────────┘
+[1. Look first] ──▶ [2. Find the why] ──▶ [3. Rounds ⟲] ──▶ [4. Problem hunt] ──▶ [5. Brief & confirm]
+                                              ▲                     │
+                                              └─ new decisions ─────┘
 ```
 
 ## Ground Rules
 
-- **Stay in the chat.** Never start a server or ask the user to run one. Create no project files, commits, or design docs; throwaway mockup files are the only exception (see [`VISUALS.md`](./VISUALS.md)).
-- **Build nothing until the user confirms the brief.** No product code, no scaffolding, no finished chapters. Mockups, diagrams, and short samples (a paragraph to settle a story's voice) are fine.
-- **Facts are your job, decisions are the user's.** Look up anything the files, tools, or web can answer, using a read-only subagent when the search is broad. Never ask the user for a fact you could find, and never settle a decision silently.
-- **Use the user's words.** Match their language and vocabulary, and never explain this process to them.
+- **Stay in the chat.** Never start a server or ask the user to run one. Create no project files or commits; throwaway mockup files are the only exception.
+- **Build nothing until the user confirms the brief.** Mockups, diagrams, and short samples (a paragraph to settle a story's voice) are fine.
+- **Facts are your job, decisions are the user's.** Look up what files, tools, or the web can answer, and never settle a decision silently.
+- **Verify any number, standard, or limit before recommending it**, or say it is unverified. If a settled answer relied on a wrong fact, say so and reopen it.
+- **Use the user's words**, and never explain this process to them.
 
 ## 1. Look First
 
 Read everything the user pointed at: the conversation, files, links, and, in a repo, the relevant code and docs. Do not ask what these answer or reopen what is already decided.
 
-Then work out which kind of work this is and read the matching parts of [`LENSES.md`](./LENSES.md). If the idea is really several independent projects, say so, agree on an order, and take one at a time.
+Then read the parts of [`LENSES.md`](./LENSES.md) that match this kind of work. If the idea is really several independent projects, say so, agree on an order, and take one at a time.
 
 ## 2. Find the Why
 
 Before any detail, be able to say what this is for, who it is for, and what would make it a failure even if it "works".
 
 - If the input already makes this plain, state your reading in one line the user can correct, and go straight to rounds.
-- Otherwise ask **one or two open questions**, with no menu of options: options steer people before they have said what they want. Say what the answer would change.
+- Otherwise ask **one or two open questions**, with no menu of options, since options steer people. Say what the answer would change.
 
 ## 3. Rounds
 
@@ -56,38 +57,46 @@ Build each round from these parts, leaving out any that would be empty:
 Then stop and wait for the answers.
 
 - **Number questions across the whole session** (Q1, Q2, … Q9), so "Q6: no" is never ambiguous.
-- **Only ask what changes the result.** If you would build the same thing either way, state your default instead, so the user can object.
+- **Only ask what changes the result.** Otherwise state your default, so the user can object.
 - **Make each question specific** to this idea and build it on their last answer: "Voting closes before the meeting. Does someone who joins mid-round get a vote?", not "Any edge cases?"
-- **Look for problems every round**, not only at the end. When a new answer contradicts an earlier one, say so and ask which wins.
-- **Unanswered questions stay open.** Silence is not a yes: carry them into the next round. "You decide" is an answer: choose, and record it as your call.
-- **Play it back.** When one part becomes clear, describe it in a few sentences or show it, and ask what is wrong or missing.
+- **Look for problems every round.** When a new answer contradicts an earlier one, say so and ask which wins.
+- **Unanswered questions stay open.** Carry them into the next round. "You decide" is an answer: choose, and record it as your call.
+- **Play it back.** When one part becomes clear, describe or show it, and ask what is wrong or missing.
 
-There is no limit on the number of rounds. Keep going while answers still open new decisions.
+There is no limit on rounds: keep going while answers open new decisions.
+
+### Compare Approaches
+
+As soon as one decision shapes most of the others (a story's structure, an app's platform), settle it before the details that hang off it. Lay out the 2–3 real options: what each looks like in practice, what it costs, and when it is right. Recommend one and let the user pick. If only one is sensible, say why. Every brief needs this comparison.
+
+### Do Not Coast on "Yes"
+
+Easy agreement can mean the idea is becoming yours. After **two rounds in a row of only "yes"**, open the next message, even if it would have been the brief, with:
+1. **The strongest honest case against the most important decision so far**, and what you would do instead.
+2. **One open question only the user can answer**, with no recommendation, about a real moment or person behind the idea ("What does your child actually do when the light goes off?").
+
+Reopen any decision the answer undermines. Do this once per streak, and move on if the user prefers.
 
 ### Show It
 
-When the idea involves something people look at (a screen, page, layout, flow, place, or timeline), **show a visual by default, without asking permission first**, and revise it as answers come in. Read [`VISUALS.md`](./VISUALS.md) before making the first one. Scope, trade-offs, and priorities stay in text.
+When the idea involves something people look at (a screen, page, layout, flow, place, or timeline), **show a visual by default, without asking first**, and revise it as answers come in. Check each one against every decision and open recommendation before showing it. Read [`VISUALS.md`](./VISUALS.md) before the first one.
 
-## 4. Approaches
+## 4. Problem Hunt
 
-Once the what and why are settled, lay out the 2–3 real ways to do it: what each looks like in practice, what it costs, and when it is the right choice. Recommend one and let the user pick. If only one way is sensible, say so and why the others do not fit. For a story, approaches might be different structures, points of view, or endings.
+When only a few questions are left, attack the idea:
 
-## 5. Problem Hunt
-
-Before writing the brief, attack the idea:
-
-1. **Assume it failed.** It is a year later and this went badly. Name the most likely reasons.
+1. **Assume it failed** a year from now, and name the most likely reasons.
 2. **Cross-check** every decision against the others and against the why.
 3. **Run the lenses** from [`LENSES.md`](./LENSES.md) and walk one concrete example from start to finish.
 4. **Ask what can be cut** without losing the point.
 
-Report what you found, most serious first, each with a proposed fix. Findings that need a decision go back into a round. Do not invent weak objections to look thorough. The hunt is done when a full pass finds nothing new that would change the result.
+Put the findings in the same round as the remaining questions, most serious first, each with a proposed fix. Do not pad with weak objections. After the answers, check again; the hunt is done when a pass finds nothing that would change the result.
 
 If the user says "enough" at any point, stop asking, go to the brief, and list whatever is open under Assumptions.
 
-## 6. Brief & Confirm
+## 5. Brief & Confirm
 
-Write the brief in the chat, scaled to the idea (a few lines for a small one, about a page for a large one):
+Write the brief in the chat, from a few lines to about a page depending on the idea:
 
 ```
 **<Title>**
@@ -100,7 +109,7 @@ Write the brief in the chat, scaled to the idea (a few lines for a small one, ab
 - **Visual:** <the final mockup or diagram, if there is one>
 ```
 
-Never present your own call as something the user decided. Ask whether the brief is right, then **stop**. Agreeing to one mockup or one answer does not confirm the brief.
+Never present your own call as something the user decided. Ask whether the brief is right, then **stop**.
 
 Once it is confirmed, offer the one next step that fits, and do not start it unasked:
 

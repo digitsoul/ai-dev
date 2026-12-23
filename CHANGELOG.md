@@ -4,6 +4,7 @@ Why each skill rule exists. `/lessons-learned improve-skills` adds one line per 
 
 ## 1.6.0
 - Added `brainstorm`: combines Matt Pocock's `grilling` and superpowers' `brainstorming` into one interview for software and non-software ideas. It shows visuals in the chat without a server, hunts for problems with per-domain checklists, and ends in a confirmed brief. Reason: user request.
+- `brainstorm`: refined after one trial session, before release. It challenges a streak of "yes" answers, checks visuals against decisions and facts before recommending, compares approaches inside the rounds, and runs the problem hunt alongside the last questions. Evidence: the user accepted all 12 recommendations unchallenged, a storyboard contradicted a recommendation in the same message, and a wrong page count was accepted before it was corrected.
 - `plan-project`: removed the vendored `GRILLING.md`. The interview now runs through `/brainstorm`, with a short inline fallback when it is not installed. An installed `grill-me`/`grilling` skill is no longer preferred.
 
 ## 1.5.0
