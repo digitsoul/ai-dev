@@ -2,6 +2,9 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.9.0
+- Added `colab-operator`: adapted from the local Antigravity skill into a portable skill for Claude Code and Antigravity remote covering Google Colab operations via the `colab` CLI (`google-colab-cli`) — local OS-keyring OAuth and headless `--auth=adc` auth, CPU/GPU/TPU session lifecycle, script execution and one-shot `run` jobs, Drive file-sync workarounds, notebook export, and a `Harness Notes` mapping table. Reason: user request, so the skill is tracked on GitHub and shared across agents.
+
 ## 1.8.0
 - `picturebook-studio`: added `STYLES.md`, a menu of 14 named art styles the user can pick from, mix, or replace with their own, each with a starting style block and known pitfalls. Reason: user request; the skill asked for an art style but offered no names to choose from. The style blocks have not been tested on generated art yet.
 

@@ -89,6 +89,7 @@ Once `/plan-project` has written `PLAN.md`, `/auto-deliver` runs the rest of the
 | [`git-commit-and-push`](./skills/git-commit-and-push/SKILL.md) | Stages and commits everything, pulls with rebase, resolves conflicts, and pushes (adds `[skip ci]` for docs-only commits on `main`; never force-pushes). | Quick docs or notes edits outside the milestone flow → *"commit and push"*. |
 | [`push-to-cloudflare`](./skills/push-to-cloudflare/SKILL.md) | Deploys static sites or Workers to Cloudflare: preflight checks → staged preview version with a live Preview URL → promote to production only after your confirmation. *Manual-only in Claude Code.* | After a milestone merges → `/push-to-cloudflare`, check the Preview URL, confirm publish. |
 | [`write-tutorial`](./skills/write-tutorial/SKILL.md) | Turns threads, slides, posts, videos, or docs into a long, verified, copy-pasteable step-by-step tutorial note (Markdown/Obsidian). | *"Turn this X thread about agent token savings into a tutorial note."* |
+| [`colab-operator`](./skills/colab-operator/SKILL.md) | Operates Google Colab runtimes via the `colab` CLI (`google-colab-cli`) in both Claude Code (local OAuth or headless ADC) and Antigravity remote (ADC): provisions CPU/GPU/TPU sessions, runs Python/shell scripts or one-shot jobs, syncs files, handles Drive workarounds, and exports session logs as notebooks. | *"Run this training script on a Colab T4 GPU"* or *"Check my active Colab sessions"* → `/colab-operator`. |
 
 ### Creative
 | Skill | What it does | Typical use case |
