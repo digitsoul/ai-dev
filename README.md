@@ -6,7 +6,7 @@ Personal collection of portable AI engineering skills following the standard [`a
 
 ```text
 Idea / Discussion / Spec / Docs
-  ├── (too raw?) grilling interview inside /plan-project   ──▶ settled goal, architecture & scope
+  ├── (too raw?) /brainstorm (also offered by /plan-project) ──▶ confirmed brief: goal, decisions, approach, risks
   ├── (optional) /prototype                                ──▶ throwaway Logic sandbox or UI variants (never merged)
   ▼
 /plan-project                    ──▶ docs/plans/<slug>/PLAN.md   (spec, milestones, backlog: single source of truth)
@@ -63,7 +63,8 @@ Once `/plan-project` has written `PLAN.md`, `/auto-deliver` runs the rest of the
 ### Planning & Design
 | Skill | What it does | Typical use case |
 | :--- | :--- | :--- |
-| [`plan-project`](./skills/plan-project/SKILL.md) | Turns a discussion, spec files, prototypes, or docs into `docs/plans/<slug>/PLAN.md`: spec, key decisions, verification contract, vertical milestones (M1 = walking skeleton), and a backlog. Runs a grilling interview (an installed `grill-me`/`grilling` skill, or the bundled [`GRILLING.md`](./skills/plan-project/GRILLING.md)) when the idea is too raw. Revise mode updates upcoming milestones and triages the backlog. | *"We've talked through a habit-tracker app. Write the build plan."* → `/plan-project`. Later: *"Add CSV export to the backlog"* or *"Re-plan M4 after what we learned"*. |
+| [`brainstorm`](./skills/brainstorm/SKILL.md) | Turns a rough idea, software or not, into a confirmed brief: finds the why, then runs rounds of up to about 4 questions with recommended answers, shows mockups or diagrams in the chat (no server), compares approaches, and hunts for problems until nothing new turns up. Writes no project files unless you ask. | *"I want to write a children's story about a lost robot"* or *"Grill me on this habit-tracker idea"* → `/brainstorm`. |
+| [`plan-project`](./skills/plan-project/SKILL.md) | Turns a discussion, spec files, prototypes, or docs into `docs/plans/<slug>/PLAN.md`: spec, key decisions, verification contract, vertical milestones (M1 = walking skeleton), and a backlog. Offers a `/brainstorm` interview when the idea is too raw. Revise mode updates upcoming milestones and triages the backlog. | *"We've talked through a habit-tracker app. Write the build plan."* → `/plan-project`. Later: *"Add CSV export to the backlog"* or *"Re-plan M4 after what we learned"*. |
 | [`prototype`](./skills/prototype/SKILL.md) | Builds throwaway prototypes that answer one design question: a Logic sandbox (state machine/reducer with edge-case walkthroughs) or 3–5 radically different UI variants behind a keyboard picker. `capture` copies the verdict into `PLAN.md`; `keep` promotes a variant into production code. | *"Not sure how the onboarding flow should feel"* → `/prototype onboarding step x4`, pick a variant, then `/prototype capture`. |
 | [`plan-tasks`](./skills/plan-tasks/SKILL.md) | Breaks one milestone (or a standalone spec) into a dependency-ordered DAG of vertical-slice tasks with owned areas, blocking edges, parallel waves, and acceptance criteria, written to `docs/plans/<slug>/tasks/M<N>-tasks.md`. | *"M2 is next"* → `/plan-tasks docs/plans/habits/PLAN.md M2`, approve the task graph. |
 | [`codebase-design`](./skills/codebase-design/SKILL.md) | Design discipline for deep modules, small interfaces, and clean testing seams. **Audit mode** finds and ranks refactoring candidates (shallow modules, leaky interfaces, churn/bug hotspots) and hands the chosen one to `/implement-task` or `/plan-tasks`. | *"The billing code keeps breaking—what should we refactor?"* → `/codebase-design audit src/billing`. |
@@ -132,7 +133,7 @@ The skills are written in harness-neutral terms, with short **Harness Notes** in
 | HTML prototype delivery | `.scratch/prototypes/<slug>.html` + open command | `generative_ui` artifact |
 | Project rules files | `CLAUDE.md` containing `@AGENTS.md` (rules live in `AGENTS.md`) | `AGENTS.md` (optional `GEMINI.md` for overrides) |
 | Code reviewer (after any project-defined review skill) | built-in `/code-review` | built-in code-review agent |
-| Requirements interview | installed `grill-me`/`grilling` skill, else bundled `GRILLING.md` | same |
+| Brainstorm mockups | HTML/SVG file rendered in the conversation, else a local file to open | `generative_ui` widget, or a generated image if a tool is available |
 | Security reviewer (after scanners and any project-defined review) | built-in `/security-review` | bundled `CHECKLIST.md` via a review subagent |
 | Bundled-script directory (`<SKILL_DIR>`) | `${CLAUDE_SKILL_DIR}` | folder the skill was loaded from |
 
@@ -152,4 +153,4 @@ Parked ideas (e.g., enforced approval gates via hooks and branch protection) are
 
 ## Credits
 
-- [`skills/plan-project/GRILLING.md`](./skills/plan-project/GRILLING.md) is a vendored copy of the [`grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md) skill by Matt Pocock (MIT License; notice kept in the file), pinned to commit `349eb10`.
+- [`brainstorm`](./skills/brainstorm/SKILL.md) adapts [`grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md) by Matt Pocock and [`brainstorming`](https://github.com/obra/superpowers/blob/main/skills/brainstorming/SKILL.md) by Jesse Vincent (both MIT; notices in [`NOTICE.md`](./skills/brainstorm/NOTICE.md)).

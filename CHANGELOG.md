@@ -2,6 +2,10 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.6.0
+- Added `brainstorm`: combines Matt Pocock's `grilling` and superpowers' `brainstorming` into one interview for software and non-software ideas. It shows visuals in the chat without a server, hunts for problems with per-domain checklists, and ends in a confirmed brief. Reason: user request.
+- `plan-project`: removed the vendored `GRILLING.md`. The interview now runs through `/brainstorm`, with a short inline fallback when it is not installed. An installed `grill-me`/`grilling` skill is no longer preferred.
+
 ## 1.5.0
 Each change below comes from a single feedback entry, applied as an approved exception to the two-milestone rule. The source projects are private, so the evidence is described without names or links.
 - `implement-tasks`, `implement-task`: after fixing a review finding, search the codebase for the same pattern. Evidence: a review fixed a double-click-confirms-delete flaw in one screen, but two other screens shipped with the same flaw and were fixed later.

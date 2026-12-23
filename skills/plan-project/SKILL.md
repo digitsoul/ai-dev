@@ -52,24 +52,24 @@ Evaluate whether the gathered inputs settle three core pillars:
 
 Act transparently based on maturity:
 - **Ready** *(all three pillars settled)*: Synthesize directly and proceed to Step 2 → Approval Gate. Do **not** re-interview on settled questions.
-- **Partial** *(1–3 specific blocking gaps or source contradictions)*: **Explicitly list what is missing or conflicting** (with exact source references), explain why it matters, and ask the user whether to resolve each item now (via a focused [grilling interview](#requirements-interview-grilling) scoped to those items) or record it as an explicit assumption/open decision before drafting.
-- **Too raw** *(major fundamentals undecided, e.g., a bare one-line idea with no spec/discussion)*: **STOP.** Do **not** fabricate a spec and do **not** silently switch into an interview. Explicitly tell the user which pillars are missing and offer: (a) a [grilling interview](#requirements-interview-grilling) now *(Recommended)*, (b) pointing to existing spec files/docs, or (c) clarifying informally here.
+- **Partial** *(1–3 specific blocking gaps or source contradictions)*: **Explicitly list what is missing or conflicting** (with exact source references), explain why it matters, and ask the user whether to resolve each item now (via a focused [brainstorm interview](#requirements-interview-brainstorm) scoped to those items) or record it as an explicit assumption/open decision before drafting.
+- **Too raw** *(major fundamentals undecided, e.g., a bare one-line idea with no spec/discussion)*: **STOP.** Do **not** fabricate a spec and do **not** silently switch into an interview. Explicitly tell the user which pillars are missing and offer: (a) a [brainstorm interview](#requirements-interview-brainstorm) now *(Recommended)*, (b) pointing to existing spec files/docs, or (c) clarifying informally here.
 - **Prototype Trigger (`/prototype`)**: If a risky UI layout, complex user flow, or non-trivial state machine/data model is still fuzzy on paper, explicitly recommend running **`/prototype`** (Logic or UI branch) before locking the spec—or, if it belongs to a later milestone (`M3+`), record `Validate with /prototype before starting` under that milestone's `Risks & open decisions`.
 
 *(Details in later milestones `M3+` that legitimately depend on learnings from `M1`–`M2` are not blockers—capture them in those milestones' `Risks & open decisions`.)*
 
-### Requirements Interview (Grilling)
+### Requirements Interview (Brainstorm)
 When the user accepts an interview:
-1. **Prefer an installed skill**: if the agent has a `grill-me` or `grilling` skill available, invoke it, scoped to the missing pillars/gaps.
-2. **Otherwise use the bundled copy**: read [`GRILLING.md`](./GRILLING.md) (vendored from Matt Pocock's `grilling` skill, MIT) and follow it exactly—rounds over the decision frontier, numbered questions with recommended answers, facts looked up by you (via a read-only subagent), decisions left to the user.
-3. **Return here**: once the user confirms shared understanding, re-run Readiness Triage on the enriched inputs and continue to Step 2. Never jump straight to writing the plan.
+1. **Invoke `/brainstorm`**, scoped to the missing pillars/gaps. Pass along what is already settled so it is not reopened.
+2. **If `brainstorm` is not installed**, interview directly: work in rounds of about 4 numbered questions, each with your recommended answer, asking only what does not depend on another open question. Look up facts yourself, leave decisions to the user, show a sketch when a question is visual, and point out contradictions and edge cases as you find them. Continue until nothing that would change the plan is open, then summarize and ask the user to confirm.
+3. **Return here**: once the user confirms the brief, re-run Readiness Triage on the enriched inputs and continue to Step 2. Never jump straight to writing the plan.
 
 ## 2. Draft Spec & Vertical Milestones
 
 ### Distill, Stay DRY & Preserve Traceability
 - **Distill key decisions** into Section 1 rather than copy-pasting bulky PRDs, docs, or prototypes.
 - If a `/prototype` settled a decision, lift only its **validated verdict and decision-rich contract** (state machine, reducer, schema, or winning layout mix) into `Architecture & Key Decisions` (marking it as prototype-validated) and never commit the throwaway shell to `main`.
-- Always include a **`Sources & References`** block linking back to original local files, Google Docs/Slides, GitHub PRs/commits, grilling-session summaries, or prototypes (or noting `"Distilled from conversation"`).
+- Always include a **`Sources & References`** block linking back to original local files, Google Docs/Slides, GitHub PRs/commits, brainstorm briefs, or prototypes (or noting `"Distilled from conversation"`).
 
 ### Granularity & Slicing Rules
 - **1 Milestone = 1 demoable vertical checkpoint = 1 `/plan-tasks` → `/implement-tasks` cycle** (roughly one shippable PR delivering end-to-end value, expanding to ~3–10 tasks later).
