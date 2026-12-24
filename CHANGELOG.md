@@ -2,6 +2,9 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.11.0
+- `auto-deliver`: deploys to production only when the milestone in `PLAN.md` says so and names the target; otherwise it reports the milestone as ready to deploy. `plan-project` records that statement under `Expected output` and lists such milestones at its approval gate. Reason: user request, after the 1.10.0 review found that the skill never said whether a run may deploy without asking.
+
 ## 1.10.0
 The source project is private, so the evidence is described without names or links.
 - `auto-deliver`, `implement-tasks`: before a production deploy, commit the run log and push the tested commit, then deploy exactly that commit. Evidence: a run replaced a production Worker about 15 minutes before its code reached the remote, and the worker process restarted in between. Nothing was lost. Applied as an approved exception to the two-milestone rule (one entry, severity major).

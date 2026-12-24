@@ -31,7 +31,7 @@ Run the build-plan workflow for the requested items with **no pauses for questio
 2. **Only this skill's run is autonomous.** The overrides apply only to sub-skills this run invokes. When a user invokes `/plan-tasks`, `/implement-tasks`, `/implement-task`, `/project-context`, or `/security-check` directly, every gate still stops, as each skill says.
 3. **Deciding is not the same as overriding safety.** Some situations would need permission the user hasn't given or facts you can't get. Those are [Hard Stops](#hard-stops), not questions. Record the stop and keep going with whatever doesn't depend on it.
 4. **Sub-skills stay in charge of their steps.** Follow their phases, storage rules, commit tags, single push (plus the [pre-deploy push](#before-a-production-deploy) when it applies), and Non-Negotiable Rules exactly. This skill only replaces *who answers the gates*.
-5. **Invoking this skill is the user's authorization** to merge each finished milestone into `<base>` locally and push `<base>` to the remote (the default `--ship merge`; see [Phase 3](#phase-3--test-commit-merge--push)). It doesn't wait for CI, so **local verification is the gate**: the full verification contract and the exit gate must pass, and security must not be `BLOCKED`, before merging. It also authorizes pushing the tested integration branch before a production deploy. It never authorizes force-pushes, rewriting pushed history (rebasing or resetting this run's own unpushed branches is fine), deleting branches other than the run's own integration and temp branches, or accepting security risks.
+5. **Invoking this skill is the user's authorization** to merge each finished milestone into `<base>` locally and push `<base>` to the remote (the default `--ship merge`; see [Phase 3](#phase-3--test-commit-merge--push)). It doesn't wait for CI, so **local verification is the gate**: the full verification contract and the exit gate must pass, and security must not be `BLOCKED`, before merging. It also authorizes pushing the tested integration branch before a production deploy, but the deploy itself only when [`PLAN.md` names it](#before-a-production-deploy). It never authorizes force-pushes, rewriting pushed history (rebasing or resetting this run's own unpushed branches is fine), deleting branches other than the run's own integration and temp branches, or accepting security risks.
 
 ## Inputs
 
@@ -115,7 +115,13 @@ A stopped milestone is never merged, so its dependents are skipped rather than b
 
 ### Before a Production Deploy
 
-The workspace can disappear at any moment, so **live code and the decisions behind it must be on the remote before they go live**. This applies whenever a milestone replaces something in production (a site, Worker, service, or live data). It adds a condition; it is not permission to deploy.
+The workspace can disappear at any moment, so **live code and the decisions behind it must be on the remote before they go live**. This applies whenever a milestone replaces something in production (a site, Worker, service, or live data).
+
+**Deploy only if the plan says so.** The milestone's section in `PLAN.md` (or the standalone task file) must state, as approved by the user, that it deploys to production and to which target. That is the user's go-ahead, including for a deploy skill's confirmation step. A vague "ship it" or "release" doesn't count, the Decision Protocol can't stand in for it, and this run never adds the statement itself.
+- **Not named** → don't deploy. Deliver the milestone as usual and report it as `ready to deploy`, with the exact commit and command. If its exit gate can't pass without the deploy, that's a [hard stop](#hard-stops).
+- This covers deploys the run performs itself. If pushing `<base>` triggers a deploy automatically, that is part of the push the user authorized; note it in the audit log.
+
+When the deploy is named:
 
 1. Finish steps 1–3, and commit the audit log, including the decision to deploy.
 2. Push the tested commit: `git push origin <integration-branch>`, or the branch this session is allowed to push to. If the deploy can wait until after step 5, the pushed `<base>` already covers this.
@@ -149,7 +155,7 @@ These aren't questions to settle. They're situations where continuing would need
 
 - Tests, E2E, build, or the exit gate still red after the allowed recovery attempts (this is the merge gate under `--ship merge`); for `--ship pr`, CI still red after 2 auto-fix cycles.
 - A push to `<base>` refused by protection rules or permissions, or still non-fast-forward after 2 re-sync attempts.
-- A production deploy whose tested commit can't be pushed first.
+- An exit gate that needs a production deploy `PLAN.md` doesn't name, or a named deploy whose tested commit can't be pushed first.
 - Security verdict still `BLOCKED` after fixing (accepting risk belongs to the user).
 - Missing manual prerequisites, credentials, secrets, paid services, or access the agent can't provision.
 - Unrelated uncommitted changes in the working tree (stops the whole run before anything changes).
@@ -188,7 +194,7 @@ These aren't questions to settle. They're situations where continuing would need
 At the end of the run (or once nothing runnable is left), finish the log's **Outcome** and report:
 1. A table: item → status (`delivered` / `pushed-branch-only` / `pr-open` / `local` / `stopped` / `skipped`) → merge SHA on `<base>` (or branch / PR URL), plus the verification result at that SHA. If `<base>` is not the default branch, say so directly above the table: `delivered` means merged into `<base>`, and a PR `<base>` → `<default>` is still needed.
 2. **Review first**: low-confidence or one-way decisions (IDs and one-line summaries, linked to the log).
-3. Hard stops, each with what would unblock it, and any Revise-mode proposals for `/plan-project`.
+3. Anything `ready to deploy` (commit, target, and command), hard stops, each with what would unblock it, and any Revise-mode proposals for `/plan-project`.
 4. Decision counts, the audit log link, and exactly **one** next command (for example `/auto-deliver M4`, `/lessons-learned M3`, or `/setup-wizard` for a blocked prerequisite).
 
 ## Harness Notes

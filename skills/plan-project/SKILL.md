@@ -106,6 +106,7 @@ Confirm with the user:
 - **Spec, sources & testing seams** accurate and complete?
 - **Milestone granularity & ordering** (split, merge, or reorder any milestones?)
 - **Prerequisites & target path** correct?
+- **Production deploys**: name each milestone marked `Deploys to production: Yes` and its target. Approving it lets `/auto-deliver` deploy it without asking again.
 
 **STOP** until the user approves.
 
@@ -171,6 +172,7 @@ flowchart LR
   - **Not in this milestone:** <explicit deferrals to later milestones>
 - **Expected output:**
   - <concrete, observable/demoable state or artifact when this milestone lands>
+  - **Deploys to production:** No *(or `Yes → <target>`; `/auto-deliver` deploys only if this says yes)*
 - **Testing plan:**
   - **Seams:** <public boundaries verified>
   - **Automated tests:** <key happy-path, edge, and negative scenarios>
