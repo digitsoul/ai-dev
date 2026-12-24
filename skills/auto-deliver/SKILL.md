@@ -30,8 +30,8 @@ Run the build-plan workflow for the requested items with **no pauses for questio
 1. **Never ask the user.** Don't use question tools (Claude Code: `AskUserQuestion`), don't end a turn waiting for an answer, and don't word a status update as a question. When a sub-skill says **STOP**, **confirm**, **ask**, or **offer**, apply the [Gate Overrides](#gate-overrides): settle it with the Decision Protocol, log it, and carry on.
 2. **Only this skill's run is autonomous.** The overrides apply only to sub-skills this run invokes. When a user invokes `/plan-tasks`, `/implement-tasks`, `/implement-task`, `/project-context`, or `/security-check` directly, every gate still stops, as each skill says.
 3. **Deciding is not the same as overriding safety.** Some situations would need permission the user hasn't given or facts you can't get. Those are [Hard Stops](#hard-stops), not questions. Record the stop and keep going with whatever doesn't depend on it.
-4. **Sub-skills stay in charge of their steps.** Follow their phases, storage rules, commit tags, single push, and Non-Negotiable Rules exactly. This skill only replaces *who answers the gates*.
-5. **Invoking this skill is the user's authorization** to merge each finished milestone into `<base>` locally and push `<base>` to the remote (the default `--ship merge`; see [Phase 3](#phase-3--test-commit-merge--push)). It doesn't wait for CI, so **local verification is the gate**: the full verification contract and the exit gate must pass, and security must not be `BLOCKED`, before merging. It never authorizes force-pushes, rewriting pushed history (rebasing or resetting this run's own unpushed branches is fine), deleting branches other than the run's own integration and temp branches, or accepting security risks.
+4. **Sub-skills stay in charge of their steps.** Follow their phases, storage rules, commit tags, single push (plus the [pre-deploy push](#before-a-production-deploy) when it applies), and Non-Negotiable Rules exactly. This skill only replaces *who answers the gates*.
+5. **Invoking this skill is the user's authorization** to merge each finished milestone into `<base>` locally and push `<base>` to the remote (the default `--ship merge`; see [Phase 3](#phase-3--test-commit-merge--push)). It doesn't wait for CI, so **local verification is the gate**: the full verification contract and the exit gate must pass, and security must not be `BLOCKED`, before merging. It also authorizes pushing the tested integration branch before a production deploy. It never authorizes force-pushes, rewriting pushed history (rebasing or resetting this run's own unpushed branches is fine), deleting branches other than the run's own integration and temp branches, or accepting security risks.
 
 ## Inputs
 
@@ -83,7 +83,7 @@ Follow `/implement-tasks` from Phase 0 to Phase 6, with these overrides:
 
 Also:
 - `/implement-task` Steps 1 & 3 are already covered by the approved master plan (Autonomous mode). For a **bug** task, the root cause is confirmed through the protocol: evidence plus a reproducing failing test stand in for the user's agreement.
-- Tasks that changed the same hunks may share one commit with a combined tag (`/implement-tasks` rule 6), but only with a logged decision.
+- Tasks may share one commit with a combined tag only where `/implement-tasks` rule 6 allows it, and only with a logged decision.
 - In the Phase 4 `Delivery record` friction summary, add: `auto-decisions: <n> (low-confidence: <k>, one-way: <j>), log: <audit-log path>`.
 
 ## Phase 3 — Test, Commit, Merge & Push
@@ -92,7 +92,7 @@ The default `--ship merge` lands every milestone on `<base>` **as soon as its `/
 
 1. **Well tested**: on `<integration-branch>`, the full verification contract (`check`, `e2e`, `build`) and the milestone's `Exit gate / demo check` are 100% green, and `/security-check` isn't `BLOCKED` (all of this is from `/implement-tasks` Phase 4). Red → fix and re-run. Still red after the allowed attempts → [hard stop](#hard-stops), nothing merged.
 2. **Committed**: every task commit, the review fixes, the context sync, the task file, the `PLAN.md` status and delivery record, and the audit log are committed on `<integration-branch>`. `git status --porcelain` is empty, and no scratch or prototype files are tracked.
-3. **Sync with the remote base**: `git fetch --prune origin`. If `origin/<base>` has commits that `<integration-branch>` doesn't, rebase onto `origin/<base>` (`git rebase origin/<base>`), resolve conflicts while keeping both sides' tested behavior, and **re-run step 1 in full**.
+3. **Sync with the remote base**: `git fetch --prune origin`. If `origin/<base>` has commits that `<integration-branch>` doesn't, rebase onto `origin/<base>` (`git rebase origin/<base>`; if the integration branch was already pushed, `git merge origin/<base>` instead), resolve conflicts while keeping both sides' tested behavior, and **re-run step 1 in full**.
 4. **Merge locally**:
    ```bash
    git checkout <base> && git merge --ff-only origin/<base>
@@ -100,10 +100,10 @@ The default `--ship merge` lands every milestone on `<base>` **as soon as its `/
    git diff --quiet <integration-branch> HEAD   # tree must equal the tested tree
    ```
    `--no-ff` keeps each milestone as one merge commit, which is easy to find and to revert (`git revert -m 1 <sha>`). If the tree differs from the tested tree, re-run the verification contract on `<base>` before pushing.
-5. **Push `<base>`** (the run's only push for this milestone): `git push origin <base>`. The integration branch is never pushed.
+5. **Push `<base>`** (the run's only push for this milestone, apart from a pre-deploy push): `git push origin <base>`. The integration branch is not pushed otherwise.
    - **Rejected as non-fast-forward** (someone pushed in the meantime): move local `<base>` back to `origin/<base>` (only this run's unpushed merge commit is dropped; the work is safe on `<integration-branch>`), then repeat steps 3–5. Do this at most **2** times, then hard stop.
    - **Rejected by protection rules or permissions**: hard stop. Push `<integration-branch>` instead so the work isn't lost, and report it as `pushed-branch-only` with the reason. Never force-push and never change repo settings.
-6. **Clean up & record**: `git branch -d <integration-branch>`. In the audit log, record the merge SHA and the verification commands and results at that SHA. The milestone is `delivered`.
+6. **Clean up & record**: `git branch -d <integration-branch>`, and delete its remote copy if this run created one. In the audit log, record the merge SHA and the verification commands and results at that SHA. The milestone is `delivered`.
 
 | `--ship` | After milestone `M<N>` | Next milestone starts from |
 | :--- | :--- | :--- |
@@ -112,6 +112,17 @@ The default `--ship merge` lands every milestone on `<base>` **as soon as its `/
 | `local` | Steps 1–4 only (merged into local `<base>`, nothing pushed) | Updated local `<base>` |
 
 A stopped milestone is never merged, so its dependents are skipped rather than built on top of red work.
+
+### Before a Production Deploy
+
+The workspace can disappear at any moment, so **live code and the decisions behind it must be on the remote before they go live**. This applies whenever a milestone replaces something in production (a site, Worker, service, or live data). It adds a condition; it is not permission to deploy.
+
+1. Finish steps 1–3, and commit the audit log, including the decision to deploy.
+2. Push the tested commit: `git push origin <integration-branch>`, or the branch this session is allowed to push to. If the deploy can wait until after step 5, the pushed `<base>` already covers this.
+3. Confirm it arrived: `git ls-remote origin <branch>` shows the SHA of `HEAD`. Push refused, or `--ship local` → [hard stop](#hard-stops), no deploy.
+4. Deploy exactly that commit. Right after, log the SHA, the deployed version, the time, and the version it replaced (for rollback), then commit and push the log.
+
+If the code changes after the deploy (a fix, or a merge from `origin/<base>`), repeat all four steps so production and the remote match again.
 
 ## Decision Protocol
 
@@ -138,6 +149,7 @@ These aren't questions to settle. They're situations where continuing would need
 
 - Tests, E2E, build, or the exit gate still red after the allowed recovery attempts (this is the merge gate under `--ship merge`); for `--ship pr`, CI still red after 2 auto-fix cycles.
 - A push to `<base>` refused by protection rules or permissions, or still non-fast-forward after 2 re-sync attempts.
+- A production deploy whose tested commit can't be pushed first.
 - Security verdict still `BLOCKED` after fixing (accepting risk belongs to the user).
 - Missing manual prerequisites, credentials, secrets, paid services, or access the agent can't provision.
 - Unrelated uncommitted changes in the working tree (stops the whole run before anything changes).

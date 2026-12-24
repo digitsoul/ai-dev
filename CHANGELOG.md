@@ -2,6 +2,11 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.10.0
+The source project is private, so the evidence is described without names or links.
+- `auto-deliver`, `implement-tasks`: before a production deploy, commit the run log and push the tested commit, then deploy exactly that commit. Evidence: a run replaced a production Worker about 15 minutes before its code reached the remote, and the worker process restarted in between. Nothing was lost. Applied as an approved exception to the two-milestone rule (one entry, severity major).
+- `implement-tasks`, `auto-deliver`: small tasks that change together may share one commit tagged with all of them, and the tag is checked before progress is recorded. Evidence: two milestones each landed in one untagged commit, so a search by task tag found nothing and a resume could not tell what was done. An earlier run also shared a commit between tasks (see 1.5.0).
+
 ## 1.9.0
 - Added `colab-operator`: adapted from the local Antigravity skill into a portable skill for Claude Code and Antigravity remote covering Google Colab operations via the `colab` CLI (`google-colab-cli`) — local OS-keyring OAuth and headless `--auth=adc` auth, CPU/GPU/TPU session lifecycle, script execution and one-shot `run` jobs, Drive file-sync workarounds, notebook export, and a `Harness Notes` mapping table. Reason: user request, so the skill is tracked on GitHub and shared across agents.
 
