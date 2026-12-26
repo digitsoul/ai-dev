@@ -739,8 +739,8 @@ def cmd_sync(args):
     problems = coverage_problems(chapters) if illustrated(header.get("form")) else []
     for line in report + problems:
         print("-", line)
-    words = sum(len(p["caption"].split()) for c in chapters for p in c["pages"])
-    print(f"{len(book['pages'])} pages in {len(chapters)} chapter(s), {words} words on pages"
+    words = sum(t != " " for c in chapters for p in c["pages"] for t in tokens(p["caption"]))
+    print(f"{len(book['pages'])} pages in {len(chapters)} chapter(s), {words} words or characters on pages"
           + (" (dry run, nothing written)" if args.dry_run else f", written to {target}"))
     if not args.dry_run:
         target.write_text(json.dumps(book, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

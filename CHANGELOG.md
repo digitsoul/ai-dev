@@ -2,6 +2,11 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.12.0
+- `picturebook-studio`: the story step is now a staged method built with the user: the real moment behind the idea, an under-story (question, want, need, cost, returning image) with premise options, an outline with page and picture counts, one chapter at a time with depth and craft checks, then pages. It asks for one of three reader levels (kids, teen, adult) and one of two forms (picture book, or illustrated story with every word printed and text-only pages). Reason: user feedback that the stories were too simple and shallow, and that asking only about children's ages left out teen and adult readers. A split into a story skill and a drawing skill was considered and rejected, because the story step has to stay aware of the pictures and the split added a handoff for little gain. The method has not been tried on a real story yet.
+- `picturebook-studio`: the words live in `story.md`, and the new `sync` command copies them into `book.json` and lists the pages added, changed, and removed. A changed page that was approved needs another look before the book builds, so the story can be revised after pages are drawn and only those pages are redrawn. Reason: user request to keep the story on file for revising; the text used to be locked after approval.
+- `picturebook-studio`: the build script gained a text-only page layout (137 words of sample prose fit at the default size), checks for the two forms, automatic choice of an installed font when the bundled one lacks the book's language, and tests that run in CI. Reason: user request not to be asked for a font file. Checked with sample stories in English and Chinese using placeholder pictures, not with generated art.
+
 ## 1.11.0
 - `auto-deliver`: deploys to production only when the milestone in `PLAN.md` says so and names the target; otherwise it reports the milestone as ready to deploy. `plan-project` records that statement under `Expected output` and lists such milestones at its approval gate. Reason: user request, after the 1.10.0 review found that the skill never said whether a run may deploy without asking.
 
