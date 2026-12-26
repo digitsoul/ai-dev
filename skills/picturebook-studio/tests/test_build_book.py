@@ -557,6 +557,79 @@ class ComicLayoutTests(ComicCase):
         r = self.run_cli("check", book)
         self.assertNotIn("LOOK-ALIKE", r.stdout)
 
+def say(text, **fields):
+    return {"kind": "speech", "who": "Kip", "text": text, **fields}
+
+
+class BalloonTests(ComicCase):
+    def lettered(self, *lines, count=2, **page_fields):
+        page_ = comic_page(count=count, **page_fields)
+        page_["panels"][0]["lines"] = list(lines)
+        return page_
+
+    def white_ratio(self, book, box):
+        """Share of pure white pixels in a region of the first page, given in page fractions."""
+        self.assertEqual(self.run_cli("sheet", book, "-o", self.dir / "s.png", "--columns", "1").returncode, 0)
+        with Image.open(self.dir / "s.png") as sheet:
+            page_ = sheet.convert("RGB").crop((12, 34, 252, 34 + 427))
+            w, h = page_.size
+            region = page_.crop((int(box[0] * w), int(box[1] * h), int(box[2] * w), int(box[3] * h)))
+            px = list(region.getdata())
+            return sum(c == (255, 255, 255) for c in px) / len(px)
+
+    def test_a_speech_balloon_is_drawn_where_it_is_placed(self):
+        plain = self.white_ratio(self.write_comic(self.lettered(), style={"paper": "#eeeeee"}), (0.05, 0.03, 0.6, 0.2))
+        book = self.write_comic(self.lettered(say("Too small! There must be a bigger one.", at="top-left", tail=[0.5, 0.8])),
+                                style={"paper": "#eeeeee"})
+        self.assertEqual(self.run_cli("check", book).returncode, 0)
+        self.assertEqual(plain, 0)
+        self.assertGreater(self.white_ratio(book, (0.05, 0.03, 0.6, 0.2)), 0.05)
+        self.assertEqual(self.white_ratio(book, (0.5, 0.35, 0.95, 0.48)), 0)  # nothing in the opposite corner
+
+    def test_every_kind_of_lettering_builds_in_every_format(self):
+        lines = [say("Mine!", tail=[0.3, 0.7]), {"kind": "thought", "who": "Kip", "text": "So hungry...", "tail": [0.7, 0.7]},
+                 {"kind": "narration", "text": "By moonrise, the field was quiet."}, {"kind": "sfx", "text": "SNAP!"}]
+        book = self.write_comic(self.lettered(*lines, count=1))
+        r = self.run_cli("check", book)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        r = self.run_cli("build", book, "--format", "pdf,html,epub", "-o", self.dir / "out")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        text = (self.dir / "out" / "pip-and-the-lamp.html").read_text(encoding="utf-8")
+        self.assertIn("Kip: Mine!", text)             # the words reach readers who cannot see the page
+        self.assertIn("By moonrise, the field was quiet.", text)
+
+    def test_names_what_is_wrong_with_lettering(self):
+        cases = {
+            'panel 1: unknown kind "shout"': say("Hi", kind="shout"),
+            'panel 1: unknown place "upper"': say("Hi", at="upper"),
+            "panel 1: a line of lettering has no text": say(""),
+            "panel 1: tail must be two numbers between 0 and 1": say("Hi", tail=[2, 0.5]),
+            "words in one balloon": say("word " * 40),
+        }
+        for message, line in cases.items():
+            r = self.run_cli("check", self.write_comic(self.lettered(line)))
+            self.assertEqual(r.returncode, 1, message)
+            self.assertIn(message, r.stdout)
+
+    def test_balloons_that_collide_or_crowd_the_panel_are_reported(self):
+        r = self.run_cli("check", self.write_comic(self.lettered(say("One", at="top-left"), say("Two", at="top-left"))))
+        self.assertIn("c01: panel 1: two balloons overlap", r.stdout)
+        four = [say(f"Line {n}", at=a) for n, a in enumerate(("top-left", "top-right", "bottom-left", "bottom-right"))]
+        r = self.run_cli("check", self.write_comic(self.lettered(*four)))
+        self.assertIn("c01: panel 1: 4 balloons and boxes", r.stdout)
+
+    def test_balloons_get_different_corners_when_none_is_named(self):
+        r = self.run_cli("check", self.write_comic(self.lettered(say("One"), say("Two"), count=1)))
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_chinese_dialogue_uses_a_font_that_has_it(self):
+        book = self.write_comic(self.lettered(say("太小了！一定还有更大的。", who="小猴"), count=1), language="zh")
+        r = self.run_cli("check", book)
+        if "no installed font has" in r.stdout:
+            self.skipTest("this machine has no font for Chinese")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(self.run_cli("build", book, "-o", self.dir / "out").returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -41,6 +41,14 @@ MIN_CAPTION = 16
 LAYOUTS = {"cover": 0, "wordless": 0, "full": 5, "spot": 6, "panel": 11, "text": None, "comic": 0}  # most caption lines
 MARGIN, GUTTER, BORDER = 10, 6, 1.5  # a comic page: edge of the page, gap between panels, panel outline
 MAX_PANELS = 4
+FONTS = Path(__file__).resolve().parent.parent / "fonts"
+COMIC_FONT, SFX_FONT = FONTS / "ComicNeue-Bold.ttf", FONTS / "Bangers-Regular.ttf"
+KINDS = ("speech", "thought", "narration", "sfx")
+PLACES = {"top-left": (0, 0), "top": (.5, 0), "top-right": (1, 0), "left": (0, .5), "center": (.5, .5),
+          "right": (1, .5), "bottom-left": (0, 1), "bottom": (.5, 1), "bottom-right": (1, 1)}
+PLACE_ORDER = ("top-left", "top-right", "bottom-right", "bottom-left")  # when a line names no place
+INSET, PAD_X, PAD_Y, LETTER_LEADING = 6, 7, 5, 1.2  # balloon to panel edge, text to balloon edge, line spacing
+MAX_LINES, MAX_WORDS = 3, 25  # per panel, per balloon: what a phone panel can carry
 RATIOS = ("1:1", "5:4", "4:3", "3:2", "16:9", "21:9", "4:5", "3:4", "2:3", "9:16")  # shapes image tools can draw
 BLANK = "\u00a0"  # a line that holds the gap between two paragraphs on a text page
 AREAS = ("top", "middle", "bottom")
@@ -83,6 +91,9 @@ def check_shape(book):
         for x in panels:
             if x.get("image") is not None and not isinstance(x["image"], str):
                 raise BookError(f"page {n}: a panel's image must be text")
+            lines = x.get("lines", [])
+            if not isinstance(lines, list) or not all(isinstance(line, dict) for line in lines):
+                raise BookError(f"page {n}: a panel's lines must be a list of objects")
 
 
 # ---------- fonts ----------
@@ -157,8 +168,12 @@ def load(path):
     if not isinstance(book, dict) or not book.get("title") or not isinstance(book.get("pages"), list) or not book["pages"]:
         raise BookError("book.json needs a title and a non-empty list of pages")
     check_shape(book)
-    style = {"caption_size": 18, "paper": "#f7f1e3", "ink": DARK, **book.get("style", {})}
-    for key in ("paper", "ink"):
+    style = {"caption_size": 18, "balloon_size": 12, "sfx_size": 26, "paper": "#f7f1e3", "ink": DARK,
+             "balloon": "#ffffff", **book.get("style", {})}
+    for key, least in (("balloon_size", 10), ("sfx_size", 14)):
+        if not isinstance(style[key], (int, float)) or isinstance(style[key], bool) or style[key] < least:
+            raise BookError(f"style.{key} must be a number of at least {least}")
+    for key in ("paper", "ink", "balloon"):
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(style[key])):
             raise BookError(f'style.{key} must be a colour like "#f7f1e3"')
     if style["caption_size"] < MIN_CAPTION:
@@ -168,7 +183,9 @@ def load(path):
         raise BookError(f"font not found: {font}")
     book.update(style=style, _dir=path.parent, _font=font, _face=0, _family=None)
     if not style.get("font"):  # the bundled font: look for an installed one if it lacks this language
-        text = "".join(p.get("caption") or "" for p in book["pages"])
+        text = "".join(p.get("caption") or "" for p in book["pages"]) + "".join(
+            str(line.get("text") or "") for p in book["pages"] for x in p.get("panels") or []
+            for line in x.get("lines") or [] if isinstance(line, dict))
         need = lacking(ImageFont.truetype(str(font), 40), sorted(set(text)))
         found = need and find_font(need + sorted(set(text) - set(need)), book.get("language"))
         if found:
@@ -382,8 +399,9 @@ def tokens(text):
     return out
 
 
-def wrap(book, text, width):
-    size = lambda s: book["_measure"].getlength(s) / 10
+def wrap(book, text, width, measure=None):
+    measure = measure or book["_measure"]
+    size = lambda s: measure.getlength(s) / 10
     lines = []
     for part in text.split("\n"):
         line = ""
@@ -466,13 +484,115 @@ def nearest_ratio(w, h):
     return min(RATIOS, key=lambda r: abs(int(r.split(":")[0]) / int(r.split(":")[1]) - w / h))
 
 
+def letter_font(book, kind, text):
+    """(path, face index) of the font for a line of lettering: the comic font, or the book's own if that lacks it."""
+    path = SFX_FONT if kind == "sfx" else COMIC_FONT
+    if path.is_file() and not lacking(ImageFont.truetype(str(path), 40), sorted(set(text))):
+        return path, 0
+    return book["_font"], book["_face"]
+
+
+def lettering(book, panel, box):
+    """Where each line of a panel's lettering goes. Returns (items, problems); an item has kind, text lines,
+    rect (x, y, w, h in points on the page), size, font, and the point its tail aims at (or None)."""
+    items, problems, style = [], [], book["style"]
+    px, py, pw, ph = box
+    free = [p for p in PLACE_ORDER if p not in {l.get("at") for l in panel.get("lines") or []}]
+    for line in panel.get("lines") or []:
+        kind, text, at, tail = line.get("kind", "speech"), str(line.get("text") or "").strip(), line.get("at"), line.get("tail")
+        if kind not in KINDS:
+            problems.append(f'unknown kind "{kind}" (use {", ".join(KINDS)})')
+            continue
+        if at is None:
+            at = "top-left" if kind == "narration" and not items else free.pop(0) if free else "center"
+        if at not in PLACES:
+            problems.append(f'unknown place "{at}" (use {", ".join(PLACES)})')
+            continue
+        if not text:
+            problems.append("a line of lettering has no text")
+            continue
+        if tail is not None and not (isinstance(tail, list) and len(tail) == 2 and all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1 for v in tail)):
+            problems.append("tail must be two numbers between 0 and 1, the speaker's place in the panel")
+            continue
+        if any(unicodedata.bidirectional(c) in ("R", "AL") or any(a <= ord(c) <= b for a, b in COMPLEX) for c in text):
+            problems.append("this script needs letter shaping that this tool does not do")
+            continue
+        words = sum(t != " " for t in tokens(text))
+        if kind != "sfx" and words > (MAX_WORDS * 2 if any(is_cjk(c) for c in text) else MAX_WORDS):
+            problems.append(f"{words} words in one balloon; split it into two, or cut it")
+            continue
+        font, face = letter_font(book, kind, text)
+        measure = ImageFont.truetype(str(font), 40 * 10 // 4, index=face)  # measured at 100 units, scaled below
+        bad = lacking(measure, sorted(set(text)))
+        if bad:
+            problems.append(f'no font here has {" ".join(bad[:12])}: install a font for this language, or set style.font')
+            continue
+        size = style["sfx_size"] if kind == "sfx" else style["balloon_size"]
+        pad_x, pad_y = (0, 0) if kind == "sfx" else (PAD_X, PAD_Y)
+        inset = 0 if kind == "narration" else INSET
+        length = lambda s: measure.getlength(s) * size / 100
+        room, best = pw - 2 * inset - 2 * pad_x, None
+        for share in (0.4, 0.5, 0.62, 0.75, 0.9, 1.0):  # try several widths, keep the best-shaped block
+            try:
+                rows = wrap_to(length, text, max(room * share, size * 3))
+            except BookError:
+                continue
+            bw, bh = max(length(r) for r in rows), len(rows) * size * LETTER_LEADING
+            if bw > room:
+                continue
+            score = abs(bw / bh - 2.2) + (2 if len(rows) > 5 else 0)
+            if best is None or score < best[0]:
+                best = (score, rows, bw, bh)
+        if best is None or best[3] + 2 * pad_y > (ph - 2 * inset) * 0.7:
+            problems.append(f'"{text[:30]}" does not fit this panel; shorten it')
+            continue
+        _, rows, bw, bh = best
+        w, h = bw + 2 * pad_x, bh + 2 * pad_y
+        fx, fy = PLACES[at]
+        rect = (px + inset + fx * (pw - 2 * inset - w), py + inset + fy * (ph - 2 * inset - h), w, h)
+        items.append({"kind": kind, "rows": rows, "rect": rect, "size": size, "font": font, "face": face,
+                      "aim": (px + tail[0] * pw, py + tail[1] * ph) if tail and kind in ("speech", "thought") else None,
+                      "turn": line.get("turn", -6) if kind == "sfx" else 0})
+    for i, a in enumerate(items):
+        for b in items[i + 1:]:
+            (ax, ay, aw, ah), (bx, by, bw_, bh_) = a["rect"], b["rect"]
+            if ax < bx + bw_ and bx < ax + aw and ay < by + bh_ and by < ay + ah:
+                problems.append('two balloons overlap; move one with "at" (' + ", ".join(PLACES) + ")")
+    boxes = sum(i["kind"] != "sfx" for i in items)
+    if boxes > MAX_LINES:
+        problems.append(f"{boxes} balloons and boxes; a panel on a phone holds about {MAX_LINES}")
+    return items, problems
+
+
+def wrap_to(length, text, width):
+    """Wrap text for lettering, measured by length(); a line break in the text is kept."""
+    lines = []
+    for part in text.split("\n"):
+        line = ""
+        for tok in tokens(part.strip()):
+            if length((line + tok).rstrip()) <= width:
+                line += tok
+                continue
+            if line.strip():
+                lines.append(line.strip())
+            line = tok.lstrip()
+            if length(line) > width:
+                raise BookError(f'"{line}" is wider than the balloon')
+        lines.append(line.strip())
+    return [l for l in lines if l]
+
+
 def comic_problems(book, page):
     """What is wrong with a comic page, as a list."""
     try:
-        panel_boxes(page)
+        boxes = panel_boxes(page)
     except BookError as e:
         return [str(e)]
-    return []
+    out = []
+    for n, (panel, box) in enumerate(zip(page["panels"], boxes), 1):
+        out += [f"panel {n}: {why}" for why in dict.fromkeys(lettering(book, panel, box)[1])]
+    return out
 
 
 def caption_problem(book, page):
@@ -672,13 +792,81 @@ def compose_comic(book, page, notes):
         name = f"{page['id']} panel {n}"
         bg.paste(cover_fit(open_art(book, name, panel["image"]), w, h, name, notes), (x, y))
         draw.rectangle((x, y, x + w - 1, y + h - 1), outline=rgb(style["ink"]), width=round(BORDER * PX))
+    for panel, box in zip(page["panels"], panel_boxes(page)):
+        for item in lettering(book, panel, box)[0]:
+            draw_lettering(bg, item, rgb(style["ink"]), rgb(style["balloon"]))
     return bg
+
+
+def draw_lettering(bg, item, ink, fill):
+    """Draw one balloon, box, or sound effect onto the page image."""
+    x, y, w, h = (v * PX for v in item["rect"])
+    size = item["size"] * PX
+    font = ImageFont.truetype(str(item["font"]), round(size), index=item["face"])
+    step = size * LETTER_LEADING
+    if item["kind"] == "sfx":  # loud letters with a pale edge, slightly turned, and no balloon
+        edge = max(2, round(size * 0.09))
+        layer = Image.new("RGBA", (round(w + 4 * edge), round(h + 4 * edge)), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        for i, row in enumerate(item["rows"]):
+            d.text((layer.width / 2, 2 * edge + (i + 0.5) * step), row, font=font, fill=ink + (255,), anchor="mm",
+                   stroke_width=edge, stroke_fill=fill + (255,))
+        layer = layer.rotate(item["turn"], expand=True, resample=Image.BICUBIC)
+        bg.paste(layer, (round(x + w / 2 - layer.width / 2), round(y + h / 2 - layer.height / 2)), layer)
+        return
+    # Shape: drawn large as a mask and scaled down, so its edge is smooth. The outline is the mask grown by a line width.
+    line, grow = round(1.2 * PX), 2
+    aim = item["aim"] and (item["aim"][0] * PX, item["aim"][1] * PX)
+    pad = line * 3
+    left, top = min(x, aim[0] if aim else x) - pad, min(y, aim[1] if aim else y) - pad
+    right, bottom = max(x + w, aim[0] if aim else x) + pad, max(y + h, aim[1] if aim else y) + pad
+    to = lambda px_, py_: ((px_ - left) * grow, (py_ - top) * grow)
+    mask = Image.new("L", (round((right - left) * grow), round((bottom - top) * grow)), 0)
+    d = ImageDraw.Draw(mask)
+    radius = 0 if item["kind"] == "narration" else min(h / 2, 12 * PX)
+    d.rounded_rectangle((*to(x, y), *to(x + w, y + h)), radius=radius * grow, fill=255)
+    if aim and not (x <= aim[0] <= x + w and y <= aim[1] <= y + h):
+        # The tail starts at the point of the balloon's edge nearest the speaker.
+        bx, by = min(max(aim[0], x + radius), x + w - radius), min(max(aim[1], y + radius), y + h - radius)
+        bx, by = (bx, y if aim[1] < y else y + h) if not y <= aim[1] <= y + h else (x if aim[0] < x else x + w, by)
+        dx, dy = aim[0] - bx, aim[1] - by
+        dist = (dx * dx + dy * dy) ** 0.5
+        reach = min(dist * 0.7, 30 * PX)
+        tip = (bx + dx / dist * reach, by + dy / dist * reach)
+        if item["kind"] == "thought":
+            for share, r in ((0.3, 4), (0.62, 3), (0.9, 2)):
+                cx, cy = bx + (tip[0] - bx) * share, by + (tip[1] - by) * share
+                d.ellipse((*to(cx - r * PX, cy - r * PX), *to(cx + r * PX, cy + r * PX)), fill=255)
+        else:
+            half = 5 * PX
+            nx, ny = (half, 0) if by in (y, y + h) else (0, half)  # along the edge the tail leaves from
+            inx, iny = (0, half if by == y else -half) if ny == 0 else (half if bx == x else -half, 0)  # into the balloon
+            d.polygon([to(bx - nx + inx, by - ny + iny), to(bx + nx + inx, by + ny + iny), to(*tip)], fill=255)
+    outline = mask.filter(ImageFilter.MaxFilter(2 * line * grow + 1))
+    small = (round(right - left), round(bottom - top))
+    at = (round(left), round(top))
+    bg.paste(Image.new("RGB", small, ink), at, outline.resize(small, Image.LANCZOS))
+    bg.paste(Image.new("RGB", small, fill), at, mask.resize(small, Image.LANCZOS))
+    d = ImageDraw.Draw(bg)
+    for i, row in enumerate(item["rows"]):
+        d.text((x + w / 2, y + PAD_Y * PX + (i + 0.5) * step), row, font=font, fill=ink, anchor="mm")
+
+
+def spoken(panel):
+    """A panel's lettering as plain text, for readers who cannot see the page."""
+    out = []
+    for line in panel.get("lines") or []:
+        text = " ".join(str(line.get("text") or "").split())
+        if text:
+            who = line.get("who") if line.get("kind", "speech") in ("speech", "thought") else None
+            out.append(f"{who}: {text}" if who else text)
+    return " ".join(out)
 
 
 def page_alt(page):
     """One description of the page for readers who cannot see it."""
     if page["layout"] == "comic":
-        return " ".join(str(x.get("alt") or "").strip() for x in page["panels"]).strip()
+        return " ".join(f"{str(x.get('alt') or '').strip()} {spoken(x)}".strip() for x in page["panels"]).strip()
     return page.get("alt", "")
 
 
