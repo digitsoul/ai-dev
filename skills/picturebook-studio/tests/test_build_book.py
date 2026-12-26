@@ -735,6 +735,81 @@ class ComicStoryTests(StoryCase):
         r = self.run_cli("check", self.dir / "book.json")
         self.assertIn("t04: a comic tells the story in panels", r.stdout)
 
+class ComicReviewTests(ComicStoryTests):
+    def test_a_known_comic_page_needs_no_layout_in_its_heading(self):
+        self.drawn()
+        text = COMIC.replace("### c02 (comic)", "### c02").replace("Kip: Too small!", "Kip: Much too small!")
+        r = self.run_cli("sync", self.story(text))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        page_ = self.book()["pages"][1]
+        self.assertEqual((page_["layout"], page_["caption"]), ("comic", ""))
+        self.assertEqual(page_["panels"][1]["lines"][1]["text"], "Much too small!")
+
+    def test_a_new_panel_in_front_does_not_take_another_panels_picture(self):
+        self.drawn()
+        r = self.run_cli("sync", self.story(COMIC.replace("1. Close on Kip's belly", "1. A new opening panel.\n2. Close on Kip's belly")
+                                            .replace("2. Kip holds up", "3. Kip holds up")))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        panels = self.book()["pages"][1]["panels"]
+        self.assertEqual([x.get("image") for x in panels], [None, "art/c02-1.png", "art/c02-2.png"])
+        self.assertEqual(panels[2]["lines"][1]["tail"], [0.4, 0.6])
+
+    def test_cutting_the_first_panel_names_that_panel(self):
+        self.drawn()
+        cut = COMIC.replace("1. Close on Kip's belly, both hands pressed to it.\n   - SFX: GRRROWL\n   - Kip (thought): So hungry...\n", "")
+        r = self.run_cli("sync", self.story(cut))
+        self.assertIn("would remove pictures: c02 panel 1;", r.stderr)
+        self.run_cli("sync", self.story(cut), "--remove")
+        self.assertEqual([x["image"] for x in self.book()["pages"][1]["panels"]], ["art/c02-2.png"])
+
+    def test_a_line_added_in_front_keeps_placement_and_notes_with_their_words(self):
+        self.drawn()
+        book = self.book()
+        book["pages"][1]["panels"][1]["lines"][1]["note"] = "mine"
+        (self.dir / "book.json").write_text(json.dumps(book), encoding="utf-8")
+        self.run_cli("sync", self.story(COMIC.replace("   - Narration: The first cob", "   - Kip: Hm.\n   - Narration: The first cob")))
+        lines = self.book()["pages"][1]["panels"][1]["lines"]
+        self.assertEqual([l["text"] for l in lines][:3], ["Hm.", "The first cob was neat and little.", "Too small!"])
+        self.assertEqual((lines[2]["at"], lines[2]["tail"], lines[2]["note"]), ("top-right", [0.4, 0.6], "mine"))
+        self.assertNotIn("at", lines[0])
+
+    def test_script_slips_are_named(self):
+        r = self.run_cli("sync", self.story(COMIC.replace("   - Kip: Too small!", "   - too small")))
+        self.assertIn("names no speaker", r.stderr)
+
+
+class ComicInputTests(ComicCase):
+    def test_bad_values_get_a_message_from_check_not_a_traceback_from_build(self):
+        cases = {"unknown place": {"at": [0, 0]}, "turn must be a number": {"kind": "sfx", "turn": "left"},
+                 "size must be a number": {"size": 500}}
+        for message, extra in cases.items():
+            page_ = comic_page(count=2)
+            page_["panels"][0]["lines"] = [{"kind": "speech", "who": "Kip", "text": "Hi", **extra}]
+            r = self.run_cli("check", self.write_comic(page_))
+            self.assertEqual(r.returncode, 1, message)
+            self.assertIn(message, r.stdout)
+            self.assertNotIn("Traceback", r.stderr)
+        for heights in ([100000, 1], [400, 1], [1e308, 1e308]):
+            r = self.run_cli("check", self.write_comic(comic_page(count=2, heights=heights)))
+            self.assertEqual(r.returncode, 1, heights)
+            self.assertNotIn("Traceback", r.stderr)
+        page_ = comic_page(count=1)
+        page_["panels"][0]["lines"] = [{"kind": "sfx", "text": "BAM", "turn": None}, {"text": ["a"]}]
+        r = self.run_cli("check", self.write_comic(page_))
+        self.assertIn("a line's text must be text", r.stderr)
+
+    def test_a_far_tail_and_a_turned_word_stay_cheap_and_inside_the_panel(self):
+        page_ = comic_page(count=2, grid="2")
+        page_["panels"][0]["lines"] = [{"kind": "speech", "text": "Hi", "at": "top-left", "tail": [1, 1]},
+                                       {"kind": "sfx", "text": "GRRROWL", "at": "bottom-right", "turn": 40}]
+        book = self.write_comic(page_, style={"paper": "#ffffff"})
+        self.assertEqual(self.run_cli("sheet", book, "-o", self.dir / "s.png", "--columns", "1").returncode, 0)
+        with Image.open(self.dir / "s.png") as sheet:
+            page_img = sheet.convert("RGB").crop((12, 34, 252, 34 + 427))
+            w, h = page_img.size
+            gutter = [page_img.getpixel((w // 2, y)) for y in range(10, h - 10)]
+            self.assertTrue(all(c == (255, 255, 255) for c in gutter))  # nothing spills between the panels
+
 
 if __name__ == "__main__":
     unittest.main()

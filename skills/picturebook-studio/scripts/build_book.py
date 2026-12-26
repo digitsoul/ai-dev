@@ -40,7 +40,7 @@ MIN_CONTRAST = 4.5
 MIN_CAPTION = 16
 LAYOUTS = {"cover": 0, "wordless": 0, "full": 5, "spot": 6, "panel": 11, "text": None, "comic": 0}  # most caption lines
 MARGIN, GUTTER, BORDER = 10, 6, 1.5  # a comic page: edge of the page, gap between panels, panel outline
-MAX_PANELS = 4
+MAX_PANELS, MIN_PANEL = 4, 70  # panels on a page, and the least height of one in points
 FONTS = Path(__file__).resolve().parent.parent / "fonts"
 COMIC_FONT, SFX_FONT = FONTS / "ComicNeue-Bold.ttf", FONTS / "Bangers-Regular.ttf"
 KINDS = ("speech", "thought", "narration", "sfx")
@@ -94,6 +94,10 @@ def check_shape(book):
             lines = x.get("lines", [])
             if not isinstance(lines, list) or not all(isinstance(line, dict) for line in lines):
                 raise BookError(f"page {n}: a panel's lines must be a list of objects")
+            for line in lines:
+                for key in ("kind", "who", "text"):
+                    if line.get(key) is not None and not isinstance(line[key], str):
+                        raise BookError(f"page {n}: a line's {key} must be text")
 
 
 # ---------- fonts ----------
@@ -171,8 +175,8 @@ def load(path):
     style = {"caption_size": 18, "balloon_size": 13, "sfx_size": 26, "paper": "#f7f1e3", "ink": DARK,
              "balloon": "#ffffff", **book.get("style", {})}
     for key, least in (("balloon_size", 10), ("sfx_size", 14)):
-        if not isinstance(style[key], (int, float)) or isinstance(style[key], bool) or style[key] < least:
-            raise BookError(f"style.{key} must be a number of at least {least}")
+        if not isinstance(style[key], (int, float)) or isinstance(style[key], bool) or not least <= style[key] <= 80:
+            raise BookError(f"style.{key} must be a number from {least} to 80")
     for key in ("paper", "ink", "balloon"):
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(style[key])):
             raise BookError(f'style.{key} must be a colour like "#f7f1e3"')
@@ -267,7 +271,7 @@ def read_story(path):
             else:
                 page["caption"] = "\n".join("\n".join(l.strip() for l in b.splitlines()) for b in blocks)
             page["sees"] = " ".join(s for s in page["sees"] if s)
-            del page["lines"]
+            page["_lines"] = page.pop("lines")  # kept in case the book already knows this page as a comic page
     return header, chapters
 
 
@@ -276,12 +280,12 @@ def read_panels(pid, lines):
     panels = []
     for raw in lines:
         line = raw.strip()
-        start = re.match(r"(\d+)[.)]\s+(.*)", line)
+        start = re.match(r"(\d+)[.)](?:\s+(.*))?$", line)
         said = re.match(r"[-*]\s+(.+?)\s*[:：]\s*(.*)", line)
         if not line:
             continue
         if start:
-            panels.append({"sees": start.group(2).strip(), "lines": []})
+            panels.append({"sees": (start.group(2) or "").strip(), "lines": []})
         elif not panels:
             raise BookError(f'{pid}: "{line[:40]}" comes before the first panel; a comic page needs numbered panels (1. …)')
         elif said:
@@ -295,6 +299,8 @@ def read_panels(pid, lines):
                 panels[-1]["lines"].append({"kind": "thought", "who": thought.group(1).strip(), "text": text})
             else:
                 panels[-1]["lines"].append({"kind": "speech", "who": label, "text": text})
+        elif re.match(r"[-*]\s", line):
+            raise BookError(f'{pid}: "{line[:40]}" names no speaker; write "- Name: words", "- Narration: words" or "- SFX: WORD"')
         elif panels[-1]["lines"]:
             panels[-1]["lines"][-1]["text"] += " " + line
         else:
@@ -312,19 +318,37 @@ def script_of(panels):
             for x in panels or []]
 
 
+def continues(old, new, key):
+    """For each new item, the index of the old item it continues, or None: same content first, then same position."""
+    taken, out = set(), [None] * len(new)
+    for i, n in enumerate(new):
+        j = next((j for j, o in enumerate(old) if j not in taken and key(o) == key(n)), None)
+        if j is not None:
+            out[i] = j
+            taken.add(j)
+    for i in range(len(new)):
+        if out[i] is None and i < len(old) and i not in taken:
+            out[i] = i
+            taken.add(i)
+    return out
+
+
 def merge_panels(old, new):
-    """The story's panels, keeping each old panel's picture, storyboard and balloon placement by position."""
-    out = []
-    for n, panel in enumerate(new):
-        kept = dict(old[n]) if n < len(old) else {}
+    """The story's panels, each keeping the picture, storyboard and balloon placement of the old panel it
+    continues. Returns (panels, numbers of old panels that have a picture and are continued by none)."""
+    out, kept_from = [], continues(old, new, lambda x: " ".join(str(x.get("sees") or "").split()))
+    said = lambda l: (l.get("kind", "speech"), l.get("who"), l.get("text"))
+    for panel, j in zip(new, kept_from):
+        kept = dict(old[j]) if j is not None else {}
         old_lines = kept.get("lines") or []
         lines = []
-        for i, line in enumerate(panel["lines"]):
-            placed = {k: v for k, v in old_lines[i].items() if k in ("at", "tail", "turn", "size")} \
-                if i < len(old_lines) and old_lines[i].get("kind", "speech") == line["kind"] else {}
-            lines.append({**line, **placed})
+        for line, k in zip(panel["lines"], continues(old_lines, panel["lines"], said)):
+            mine = {key: v for key, v in old_lines[k].items() if key not in ("kind", "who", "text")} \
+                if k is not None and old_lines[k].get("kind", "speech") == line["kind"] else {}
+            lines.append({**mine, **line})
         out.append({**kept, "sees": panel["sees"], "lines": lines})
-    return out
+    dropped = [n for n, x in enumerate(old, 1) if n - 1 not in kept_from and x.get("image")]
+    return out, dropped
 
 
 def sync_story(header, chapters, book, remove=False):
@@ -351,9 +375,15 @@ def sync_story(header, chapters, book, remove=False):
     pages = [p for p in old[:first]]  # covers at the front stay there
     lost = [p["id"] for p in old if p["layout"] != "cover" and p["id"] not in story_ids
             and (p.get("image") or any(x.get("image") for x in p.get("panels") or []))]
-    new_count = {p["id"]: len(p.get("panels") or []) for c in chapters for p in c["pages"] if p["layout"] == "comic"}
-    cut = [f"{p['id']} panel {n}" for p in old if p["id"] in new_count
-           for n, x in enumerate(p.get("panels") or [], 1) if n > new_count[p["id"]] and x.get("image")]
+    merged, cut = {}, []
+    for chapter in chapters:
+        for sp in chapter["pages"]:
+            known = by_id.get(sp["id"])
+            if not sp["layout"] and known and known["layout"] == "comic":  # a comic page whose heading names no layout
+                sp.update(layout="comic", caption="", panels=read_panels(sp["id"], sp["_lines"]))
+            if sp["layout"] == "comic":
+                merged[sp["id"]], dropped = merge_panels((known or {}).get("panels") or [], sp["panels"])
+                cut += [f"{sp['id']} panel {n}" for n in dropped]
     if cut and not remove:
         raise BookError(f"this would remove pictures: {', '.join(cut)}; those panels are no longer in the story. "
                         "Nothing was written. Run sync again with --remove if that is intended")
@@ -383,7 +413,7 @@ def sync_story(header, chapters, book, remove=False):
                 if len(page.get("panels") or []) != len(sp["panels"]):
                     page.pop("grid", None)  # the grid counted the old panels
                     page.pop("heights", None)
-                page["panels"] = merge_panels(page.get("panels") or [], sp["panels"])
+                page["panels"] = merged[sp["id"]]
             if chapter["number"] is None:
                 page.pop("chapter", None)
             else:
@@ -545,11 +575,13 @@ def panel_boxes(page):
         raise BookError(f'grid "{grid}" holds {sum(rows)} panels, the page has {len(panels)}')
     heights = page.get("heights") or [1] * len(rows)
     if not isinstance(heights, list) or len(heights) != len(rows) or \
-            not all(isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in heights):
+            not all(isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e6 for v in heights):
         raise BookError("heights needs one number per row, such as [3, 2]")
     room, y, boxes = H - 2 * MARGIN - GUTTER * (len(rows) - 1), MARGIN, []
     for count, weight in zip(rows, heights):
         h, w = room * weight / sum(heights), (W - 2 * MARGIN - GUTTER * (count - 1)) / count
+        if h < MIN_PANEL:
+            raise BookError(f"heights leaves a row only {round(h)} points tall; a panel needs at least {MIN_PANEL}")
         boxes += [(MARGIN + i * (w + GUTTER), y, w, h) for i in range(count)]
         y += h + GUTTER
     return boxes
@@ -572,7 +604,7 @@ def lettering(book, panel, box):
     rect (x, y, w, h in points on the page), size, font, and the point its tail aims at (or None)."""
     items, problems, style = [], [], book["style"]
     px, py, pw, ph = box
-    free = [p for p in PLACE_ORDER if p not in {l.get("at") for l in panel.get("lines") or []}]
+    free = [p for p in PLACE_ORDER if p not in {l.get("at") for l in panel.get("lines") or [] if isinstance(l.get("at"), str)}]
     for line in panel.get("lines") or []:
         kind, text, at, tail = line.get("kind", "speech"), str(line.get("text") or "").strip(), line.get("at"), line.get("tail")
         if kind not in KINDS:
@@ -580,8 +612,13 @@ def lettering(book, panel, box):
             continue
         if at is None:
             at = free.pop(0) if free else "center"
-        if at not in PLACES:
+        if not isinstance(at, str) or at not in PLACES:
             problems.append(f'unknown place "{at}" (use {", ".join(PLACES)})')
+            continue
+        turn = line.get("turn")
+        turn = -6 if turn is None else turn
+        if not isinstance(turn, (int, float)) or isinstance(turn, bool) or not -90 <= turn <= 90:
+            problems.append("turn must be a number of degrees from -90 to 90")
             continue
         if not text:
             problems.append("a line of lettering has no text")
@@ -631,7 +668,7 @@ def lettering(book, panel, box):
         rect = (px + inset + fx * (pw - 2 * inset - w), py + inset + fy * (ph - 2 * inset - h), w, h)
         items.append({"kind": kind, "rows": rows, "rect": rect, "size": size, "font": font, "face": face,
                       "aim": (px + tail[0] * pw, py + tail[1] * ph) if tail and kind in ("speech", "thought") else None,
-                      "turn": line.get("turn", -6) if kind == "sfx" else 0})
+                      "turn": turn if kind == "sfx" else 0, "panel": box})
     for i, a in enumerate(items):
         for b in items[i + 1:]:
             (ax, ay, aw, ah), (bx, by, bw_, bh_) = a["rect"], b["rect"]
@@ -894,27 +931,36 @@ def draw_lettering(bg, item, ink, fill):
             d.text((layer.width / 2, 2 * edge + (i + 0.5) * step), row, font=font, fill=ink + (255,), anchor="mm",
                    stroke_width=edge, stroke_fill=fill + (255,))
         layer = layer.rotate(item["turn"], expand=True, resample=Image.BICUBIC)
-        bg.paste(layer, (round(x + w / 2 - layer.width / 2), round(y + h / 2 - layer.height / 2)), layer)
+        # Keep a turned word inside its own panel.
+        qx, qy, qw, qh = (round(v * PX) for v in item["panel"])
+        lx, ly = round(x + w / 2 - layer.width / 2), round(y + h / 2 - layer.height / 2)
+        lx, ly = min(max(lx, qx), max(qx, qx + qw - layer.width)), min(max(ly, qy), max(qy, qy + qh - layer.height))
+        layer = layer.crop((0, 0, min(layer.width, qx + qw - lx), min(layer.height, qy + qh - ly)))
+        bg.paste(layer, (lx, ly), layer)
         return
     # Shape: drawn large as a mask and scaled down, so its edge is smooth. The outline is the mask grown by a line width.
     line, grow = round(1.2 * PX), 2
     aim = item["aim"] and (item["aim"][0] * PX, item["aim"][1] * PX)
-    pad = line * 3
-    left, top = min(x, aim[0] if aim else x) - pad, min(y, aim[1] if aim else y) - pad
-    right, bottom = max(x + w, aim[0] if aim else x) + pad, max(y + h, aim[1] if aim else y) + pad
-    to = lambda px_, py_: ((px_ - left) * grow, (py_ - top) * grow)
-    mask = Image.new("L", (round((right - left) * grow), round((bottom - top) * grow)), 0)
-    d = ImageDraw.Draw(mask)
     radius = 0 if item["kind"] == "narration" else min(h / 2, 12 * PX)
-    d.rounded_rectangle((*to(x, y), *to(x + w, y + h)), radius=radius * grow, fill=255)
+    base = tip = None
     if aim and not (x <= aim[0] <= x + w and y <= aim[1] <= y + h):
-        # The tail starts at the point of the balloon's edge nearest the speaker.
+        # The tail starts at the point of the balloon's edge nearest the speaker, and reaches part of the way.
         bx, by = min(max(aim[0], x + radius), x + w - radius), min(max(aim[1], y + radius), y + h - radius)
         bx, by = (bx, y if aim[1] < y else y + h) if not y <= aim[1] <= y + h else (x if aim[0] < x else x + w, by)
         dx, dy = aim[0] - bx, aim[1] - by
         dist = (dx * dx + dy * dy) ** 0.5
-        reach = min(dist * 0.7, 30 * PX)
-        tip = (bx + dx / dist * reach, by + dy / dist * reach)
+        if dist > 1:
+            reach = min(dist * 0.7, 30 * PX)
+            base, tip = (bx, by), (bx + dx / dist * reach, by + dy / dist * reach)
+    pad = line * 3 + 5 * PX
+    left, top = min(x, tip[0] if tip else x) - pad, min(y, tip[1] if tip else y) - pad
+    right, bottom = max(x + w, tip[0] if tip else x) + pad, max(y + h, tip[1] if tip else y) + pad
+    to = lambda px_, py_: ((px_ - left) * grow, (py_ - top) * grow)
+    mask = Image.new("L", (round((right - left) * grow), round((bottom - top) * grow)), 0)
+    d = ImageDraw.Draw(mask)
+    d.rounded_rectangle((*to(x, y), *to(x + w, y + h)), radius=radius * grow, fill=255)
+    if tip:
+        bx, by = base
         if item["kind"] == "thought":
             for share, r in ((0.3, 4), (0.62, 3), (0.9, 2)):
                 cx, cy = bx + (tip[0] - bx) * share, by + (tip[1] - by) * share
