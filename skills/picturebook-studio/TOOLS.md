@@ -97,6 +97,24 @@ The next paragraph.
 - Everything else under a page is its words. A line break is kept on a picture page; on a `text` page a blank line starts a new paragraph.
 - The cover has no words and is not listed. `sync` adds one to a new book.
 
+**A comic page** is a script of numbered panels. Each panel says what is seen, then who says what:
+
+```markdown
+### c02 (comic)
+> Sees: Kip arrives hungry and rejects the first cob.
+
+1. Close on Kip's belly, both hands pressed to it.
+   - SFX: GRRROWL
+   - Kip (thought): So hungry...
+2. Kip holds up a small cob and frowns at it.
+   - Narration: The first cob was neat and little.
+   - Kip: Too small!
+```
+
+- **`1.`, `2.`, …** start a panel, followed by what the reader sees in it. A page holds 1 to 4 panels.
+- **`- Name: words`** is a speech balloon, **`- Name (thought): words`** a thought balloon, **`- Narration: words`** a narration box, and **`- SFX: WORD`** a sound effect.
+- Keep a balloon under 25 words and a panel to about 3 balloons. `check` reports more.
+
 **Copy the words into `book.json` after every change to the story:**
 
 ```bash
@@ -140,7 +158,33 @@ For an **illustrated story**, `sync` also compares each chapter's pages with its
 - `style.font`: optional path to a font file, relative to `book.json`. Leave it out unless the user wants a particular font. See [Fonts](#fonts).
 - `language`: the book's language code, such as `en`, `zh`, `zh-TW`, `ja`, or `ko`. It also guides the font choice.
 - `caption_size` is one size for the whole book, at least 16.
+- A `comic` page holds `panels` instead of one picture. See [Comic pages](#comic-pages).
 - You may add your own fields, such as `notes`. The script ignores them.
+
+### Comic pages
+
+`sync` writes each panel's `sees` and `lines` from the story. At the storyboard, add the rest:
+
+```json
+{ "id": "c02", "chapter": 1, "layout": "comic", "status": "drawn", "grid": "1/2", "heights": [2, 3],
+  "panels": [
+    { "sees": "Close on Kip's belly, both hands pressed to it.",
+      "picture_idea": "Two small hands on a round belly, nothing else in frame",
+      "subject": "belly", "place": "field", "shot": "extreme close", "angle": "eye level", "light": "noon",
+      "image": "art/c02-1-v1.png", "alt": "A monkey's hands pressed to its belly",
+      "lines": [
+        { "kind": "sfx", "text": "GRRROWL", "at": "bottom-right", "turn": -8 },
+        { "kind": "thought", "who": "Kip", "text": "So hungry...", "at": "top-left", "tail": [0.5, 0.6] } ] } ] }
+```
+
+- **`grid`**: panels per row, top to bottom. `"1/2"` is one wide panel above two side by side. Left out, every panel gets its own row. **`heights`** gives the rows' relative heights.
+- **Each panel is its own picture** with its own storyboard fields, `image`, and `alt`. `check` tells the shape to draw each undrawn panel, such as `c02 panel 1: draw it about 1:1`.
+- **`at`** places a line in its panel: `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, or `bottom-right`. Left out, lines take the corners in order.
+- **`tail`** is where the speaker's mouth or head is, as two numbers from 0 to 1 across and down the panel. Set it after looking at the drawn panel. Without it the balloon has no tail.
+- **`turn`** tilts a sound effect, in degrees.
+- `style.balloon_size` (default 12) and `style.sfx_size` (default 26) set the lettering sizes for the book.
+- The script draws the balloons and letters, so the words are always spelled as written. On a comic page they are part of the page image; the page's description for readers who cannot see it holds each panel's `alt` and its words.
+- `sync` keeps each panel's picture, storyboard, and balloon placement when the script changes, and refuses to drop a drawn panel without `--remove`.
 
 ## Building
 
@@ -160,12 +204,12 @@ Needs Python with Pillow. With `reportlab` installed, PDF captions stay sharp an
 
 Never ask the user for a font file. The script chooses the font:
 
-1. The bundled Source Serif Pro, when it has every character in the book.
+1. The bundled fonts, when they have every character in the book: Source Serif Pro for captions and text pages, Comic Neue for balloons, Bangers for sound effects.
 2. Otherwise the best installed font that does, such as one for Chinese, Japanese, or Korean. The script prints the font it picked.
 3. If `check` reports `no installed font has …`, download a free font for that language (Noto Serif or Noto Sans, both under the SIL Open Font License) into `<book>/fonts/` and set `style.font` to it. Without network access, tell the user which font to install.
 
 A font over 3 MB, or a font collection file (`.ttc`), is not placed inside HTML or EPUB files. Those then use the reader's own font for the language, and line widths may differ slightly. PDF always carries the text as set.
 
-**Not supported:** print files, facing pages, several comic panels with speech balloons, and writing that runs right to left or whose letters join or stack (Arabic, Hebrew, Hindi, Thai, and similar). Say so early.
+**Not supported:** print files, facing pages, pages read right to left, more than 4 panels on a page, and writing that runs right to left or whose letters join or stack (Arabic, Hebrew, Hindi, Thai, and similar). Say so early.
 
-*The bundled font, Source Serif Pro by Adobe, is under the SIL Open Font License; see [`fonts/OFL.txt`](./fonts/OFL.txt).*
+*The bundled fonts are under the SIL Open Font License: Source Serif Pro by Adobe ([`fonts/OFL.txt`](./fonts/OFL.txt)), Comic Neue for balloons ([`fonts/OFL-ComicNeue.txt`](./fonts/OFL-ComicNeue.txt)), and Bangers for sound effects ([`fonts/OFL-Bangers.txt`](./fonts/OFL-Bangers.txt)).*

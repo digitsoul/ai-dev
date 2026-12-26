@@ -630,6 +630,111 @@ class BalloonTests(ComicCase):
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertEqual(self.run_cli("build", book, "-o", self.dir / "out").returncode, 0)
 
+COMIC = """---
+title: The Biggest Corn
+language: en
+reader: kids
+form: comic
+---
+
+# Story
+
+Kip was a hungry monkey with empty hands and very big plans. He snatched a neat little cob. "Too small," muttered Kip.
+
+## Pages
+
+### c02 (comic)
+> Sees: Kip arrives hungry and rejects the first cob.
+
+1. Close on Kip's belly, both hands pressed to it.
+   - SFX: GRRROWL
+   - Kip (thought): So hungry...
+2. Kip holds up a small cob and frowns at it,
+   the field stretching behind him.
+   - Narration: The first cob was neat and little.
+   - Kip: Too small!
+   - Kip: There must be a bigger one.
+
+### c03 (comic)
+1. Wide: the corn field at dusk, one huge cob above the rest.
+"""
+
+
+class ComicStoryTests(StoryCase):
+    def test_a_panel_script_becomes_panels_and_lines(self):
+        r = self.run_cli("sync", self.story(COMIC))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        by = {p["id"]: p for p in self.book()["pages"]}
+        page_ = by["c02"]
+        self.assertEqual((page_["layout"], page_["caption"], page_["form"] if "form" in page_ else None), ("comic", "", None))
+        self.assertEqual(self.book()["form"], "comic")
+        self.assertEqual(page_["sees"], "Kip arrives hungry and rejects the first cob.")
+        self.assertEqual([x["sees"] for x in page_["panels"]],
+                         ["Close on Kip's belly, both hands pressed to it.",
+                          "Kip holds up a small cob and frowns at it, the field stretching behind him."])
+        self.assertEqual(page_["panels"][0]["lines"], [{"kind": "sfx", "text": "GRRROWL"},
+                                                       {"kind": "thought", "who": "Kip", "text": "So hungry..."}])
+        self.assertEqual([(l["kind"], l.get("who"), l["text"]) for l in page_["panels"][1]["lines"]],
+                         [("narration", None, "The first cob was neat and little."), ("speech", "Kip", "Too small!"),
+                          ("speech", "Kip", "There must be a bigger one.")])
+        self.assertEqual(by["c03"]["panels"], [{"sees": "Wide: the corn field at dusk, one huge cob above the rest.", "lines": []}])
+        self.assertIn("words", r.stdout)
+        r = self.run_cli("check", self.dir / "book.json")
+        self.assertIn("c02 panel 1: draw it about", r.stdout)  # ready for the storyboard
+
+    def drawn(self):
+        self.run_cli("sync", self.story(COMIC))
+        book = self.book()
+        for p in book["pages"]:
+            p["status"] = "approved"
+            for n, x in enumerate(p.get("panels", []), 1):
+                x.update(image=f"art/{p['id']}-{n}.png", alt="A panel.", subject="Kip", shot="close")
+        book["pages"][1]["grid"] = "2"
+        book["pages"][1]["panels"][1]["lines"][1].update(at="top-right", tail=[0.4, 0.6])
+        (self.dir / "book.json").write_text(json.dumps(book), encoding="utf-8")
+
+    def test_changed_dialogue_keeps_the_picture_and_the_placement(self):
+        self.drawn()
+        r = self.run_cli("sync", self.story(COMIC.replace("Kip: Too small!", "Kip: Much too small!")))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"changed: c02 \(was approved")
+        page_ = self.book()["pages"][1]
+        line = page_["panels"][1]["lines"][1]
+        self.assertEqual((line["text"], line["at"], line["tail"]), ("Much too small!", "top-right", [0.4, 0.6]))
+        self.assertEqual((page_["status"], page_["grid"], page_["panels"][1]["image"]), ("drawn", "2", "art/c02-2.png"))
+        self.assertEqual(self.book()["pages"][2]["status"], "approved")
+
+    def test_unchanged_script_changes_nothing(self):
+        self.drawn()
+        self.assertIn("no page changed", self.run_cli("sync", self.story(COMIC)).stdout)
+
+    def test_cutting_a_drawn_panel_needs_a_yes(self):
+        self.drawn()
+        cut = COMIC.split("2. Kip holds up")[0] + "\n### c03 (comic)\n1. Wide: the corn field at dusk, one huge cob above the rest.\n"
+        r = self.run_cli("sync", self.story(cut))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("would remove pictures: c02 panel 2", r.stderr)
+        r = self.run_cli("sync", self.story(cut), "--remove")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        page_ = self.book()["pages"][1]
+        self.assertEqual(len(page_["panels"]), 1)
+        self.assertNotIn("grid", page_)  # the old grid no longer matches the panel count
+
+    def test_script_mistakes_are_named(self):
+        cases = {"needs numbered panels": COMIC.replace("1. Wide: the corn field at dusk, one huge cob above the rest.", "A field."),
+                 "before the first panel": COMIC.replace("1. Close on", "- Kip: Hi\n1. Close on"),
+                 "has 5 panels": COMIC.replace("1. Wide: the corn field at dusk, one huge cob above the rest.",
+                                               "1. a\n2. b\n3. c\n4. d\n5. e")}
+        for message, text in cases.items():
+            r = self.run_cli("sync", self.story(text))
+            self.assertEqual(r.returncode, 1, message)
+            self.assertIn(message, r.stderr)
+
+    def test_a_comic_has_no_text_only_pages(self):
+        self.run_cli("sync", self.story(COMIC + "\n### t04 (text)\nA long passage of prose.\n"))
+        r = self.run_cli("check", self.dir / "book.json")
+        self.assertIn("t04: a comic tells the story in panels", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

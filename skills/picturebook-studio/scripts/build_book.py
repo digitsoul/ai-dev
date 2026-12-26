@@ -259,13 +259,72 @@ def read_story(path):
     for chapter in chapters:
         chapter["full"] = "\n".join(chapter["full"]).strip()
         for page in chapter["pages"]:
-            blocks = [b.strip() for b in re.split(r"\n\s*\n", "\n".join(page.pop("lines")).strip()) if b.strip()]
-            if page["layout"] == "text":  # paragraphs; a line break inside one is only how the file is wrapped
+            blocks = [b.strip() for b in re.split(r"\n\s*\n", "\n".join(page["lines"]).strip()) if b.strip()]
+            if page["layout"] == "comic":
+                page["caption"], page["panels"] = "", read_panels(page["id"], page["lines"])
+            elif page["layout"] == "text":  # paragraphs; a line break inside one is only how the file is wrapped
                 page["caption"] = "\n\n".join(" ".join(b.split()) for b in blocks)
             else:
                 page["caption"] = "\n".join("\n".join(l.strip() for l in b.splitlines()) for b in blocks)
             page["sees"] = " ".join(s for s in page["sees"] if s)
+            del page["lines"]
     return header, chapters
+
+
+def read_panels(pid, lines):
+    """A comic page's script: numbered panels, each with what is seen and then who says what."""
+    panels = []
+    for raw in lines:
+        line = raw.strip()
+        start = re.match(r"(\d+)[.)]\s+(.*)", line)
+        said = re.match(r"[-*]\s+(.+?)\s*[:：]\s*(.*)", line)
+        if not line:
+            continue
+        if start:
+            panels.append({"sees": start.group(2).strip(), "lines": []})
+        elif not panels:
+            raise BookError(f'{pid}: "{line[:40]}" comes before the first panel; a comic page needs numbered panels (1. …)')
+        elif said:
+            label, text = said.group(1).strip(), said.group(2).strip()
+            thought = re.match(r"(.+?)\s*[(（]\s*(?:thought|thinks|thinking)\s*[)）]$", label, re.I)
+            if label.lower() in ("sfx", "sound"):
+                panels[-1]["lines"].append({"kind": "sfx", "text": text})
+            elif label.lower() in ("narration", "narrator", "caption"):
+                panels[-1]["lines"].append({"kind": "narration", "text": text})
+            elif thought:
+                panels[-1]["lines"].append({"kind": "thought", "who": thought.group(1).strip(), "text": text})
+            else:
+                panels[-1]["lines"].append({"kind": "speech", "who": label, "text": text})
+        elif panels[-1]["lines"]:
+            panels[-1]["lines"][-1]["text"] += " " + line
+        else:
+            panels[-1]["sees"] += " " + line
+    if not panels:
+        raise BookError(f"{pid}: a comic page needs numbered panels (1. …)")
+    if len(panels) > MAX_PANELS:
+        raise BookError(f"{pid} has {len(panels)} panels; a phone page holds {MAX_PANELS} at most, so split the page")
+    return panels
+
+
+def script_of(panels):
+    """What the story says about a comic page, without pictures or placement."""
+    return [(x.get("sees", ""), [(l.get("kind", "speech"), l.get("who"), l.get("text", "")) for l in x.get("lines") or []])
+            for x in panels or []]
+
+
+def merge_panels(old, new):
+    """The story's panels, keeping each old panel's picture, storyboard and balloon placement by position."""
+    out = []
+    for n, panel in enumerate(new):
+        kept = dict(old[n]) if n < len(old) else {}
+        old_lines = kept.get("lines") or []
+        lines = []
+        for i, line in enumerate(panel["lines"]):
+            placed = {k: v for k, v in old_lines[i].items() if k in ("at", "tail", "turn")} \
+                if i < len(old_lines) and old_lines[i].get("kind", "speech") == line["kind"] else {}
+            lines.append({**line, **placed})
+        out.append({**kept, "sees": panel["sees"], "lines": lines})
+    return out
 
 
 def sync_story(header, chapters, book, remove=False):
@@ -290,7 +349,14 @@ def sync_story(header, chapters, book, remove=False):
         raise BookError(f"{clash[0]} is a cover in book.json, so the story cannot use that id for a page")
     first = next((i for i, p in enumerate(old) if p.get("layout") != "cover"), len(old))
     pages = [p for p in old[:first]]  # covers at the front stay there
-    lost = [p["id"] for p in old if p["layout"] != "cover" and p["id"] not in story_ids and p.get("image")]
+    lost = [p["id"] for p in old if p["layout"] != "cover" and p["id"] not in story_ids
+            and (p.get("image") or any(x.get("image") for x in p.get("panels") or []))]
+    new_count = {p["id"]: len(p.get("panels") or []) for c in chapters for p in c["pages"] if p["layout"] == "comic"}
+    cut = [f"{p['id']} panel {n}" for p in old if p["id"] in new_count
+           for n, x in enumerate(p.get("panels") or [], 1) if n > new_count[p["id"]] and x.get("image")]
+    if cut and not remove:
+        raise BookError(f"this would remove pictures: {', '.join(cut)}; those panels are no longer in the story. "
+                        "Nothing was written. Run sync again with --remove if that is intended")
     if lost and not remove:
         why = "the story has no pages (is a \"# Chapter\" or \"## Pages\" heading missing?)" if not story_ids else \
             "they are no longer in the story (a renamed id counts as a new page)"
@@ -304,7 +370,8 @@ def sync_story(header, chapters, book, remove=False):
                 page = {"id": sp["id"], "layout": sp["layout"] or "full", "status": "planned"}
                 added.append(sp["id"])
             else:
-                if (page.get("caption") or "").strip() != sp["caption"] or (sp["layout"] and sp["layout"] != page["layout"]):
+                if (page.get("caption") or "").strip() != sp["caption"] or (sp["layout"] and sp["layout"] != page["layout"]) \
+                        or (sp["layout"] == "comic" and script_of(page.get("panels")) != script_of(sp["panels"])):
                     was = page.get("status")
                     if was == "approved":
                         page["status"] = "drawn"
@@ -312,6 +379,11 @@ def sync_story(header, chapters, book, remove=False):
                 if sp["layout"]:
                     page["layout"] = sp["layout"]
             page["caption"] = sp["caption"]
+            if sp["layout"] == "comic":
+                if len(page.get("panels") or []) != len(sp["panels"]):
+                    page.pop("grid", None)  # the grid counted the old panels
+                    page.pop("heights", None)
+                page["panels"] = merge_panels(page.get("panels") or [], sp["panels"])
             if chapter["number"] is None:
                 page.pop("chapter", None)
             else:
@@ -365,6 +437,9 @@ def form_problems(book):
             if a["layout"] == b["layout"] == "text":
                 out.append(f"{b['id']}: second text page in a row; an illustrated story needs a picture at least "
                            "every second page")
+    elif "comic" in str(book.get("form") or "").lower() and texts:
+        out.append(f"{texts[0]['id']}: a comic tells the story in panels; turn this text into panels, "
+                   "or set the form to illustrated story")
     elif book.get("form") and texts:
         out.append(f"{texts[0]['id']}: a picture book has a picture on every page; use a picture layout, "
                    "or set the form to illustrated story")
@@ -504,7 +579,7 @@ def lettering(book, panel, box):
             problems.append(f'unknown kind "{kind}" (use {", ".join(KINDS)})')
             continue
         if at is None:
-            at = "top-left" if kind == "narration" and not items else free.pop(0) if free else "center"
+            at = free.pop(0) if free else "center"
         if at not in PLACES:
             problems.append(f'unknown place "{at}" (use {", ".join(PLACES)})')
             continue
@@ -682,9 +757,13 @@ def panel_shapes(book):
     """For each comic panel without a picture yet, the shape to draw it in."""
     out = []
     for p in book["pages"]:
-        if p["layout"] != "comic" or comic_problems(book, p):
+        if p["layout"] != "comic":
             continue
-        for n, (x, box) in enumerate(zip(p["panels"], panel_boxes(p)), 1):
+        try:
+            boxes = panel_boxes(p)
+        except BookError:
+            continue
+        for n, (x, box) in enumerate(zip(p["panels"], boxes), 1):
             if not x.get("image"):
                 out.append(f"{p['id']} panel {n}: draw it about {nearest_ratio(box[2], box[3])}")
     return out
@@ -1078,7 +1157,8 @@ def cmd_sync(args):
     problems = coverage_problems(chapters) if illustrated(header.get("form")) else []
     for line in report + problems:
         print("-", line)
-    words = sum(t != " " for c in chapters for p in c["pages"] for t in tokens(p["caption"]))
+    words = sum(t != " " for c in chapters for p in c["pages"] for t in tokens(
+        p["caption"] + " " + " ".join(l["text"] for x in p.get("panels") or [] for l in x["lines"])))
     print(f"{len(book['pages'])} pages in {len(chapters)} chapter(s), {words} words or characters on pages"
           + (" (dry run, nothing written)" if args.dry_run else f", written to {target}"))
     if not args.dry_run:
