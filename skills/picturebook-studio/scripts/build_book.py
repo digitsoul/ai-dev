@@ -38,7 +38,10 @@ LEADING = 1.4
 LIGHT, DARK = "#fff8ec", "#2b2118"
 MIN_CONTRAST = 4.5
 MIN_CAPTION = 16
-LAYOUTS = {"cover": 0, "wordless": 0, "full": 5, "spot": 6, "panel": 11, "text": None}  # most caption lines allowed
+LAYOUTS = {"cover": 0, "wordless": 0, "full": 5, "spot": 6, "panel": 11, "text": None, "comic": 0}  # most caption lines
+MARGIN, GUTTER, BORDER = 10, 6, 1.5  # a comic page: edge of the page, gap between panels, panel outline
+MAX_PANELS = 4
+RATIOS = ("1:1", "5:4", "4:3", "3:2", "16:9", "21:9", "4:5", "3:4", "2:3", "9:16")  # shapes image tools can draw
 BLANK = "\u00a0"  # a line that holds the gap between two paragraphs on a text page
 AREAS = ("top", "middle", "bottom")
 DEFAULT_FONT = Path(__file__).resolve().parent.parent / "fonts" / "SourceSerifPro-Regular.ttf"
@@ -74,6 +77,12 @@ def check_shape(book):
         for key in ("id", "layout", "caption", "image", "status"):
             if page.get(key) is not None and not isinstance(page[key], str):
                 raise BookError(f"page {n}: {key} must be text")
+        panels = page.get("panels", [])
+        if not isinstance(panels, list) or not all(isinstance(x, dict) for x in panels):
+            raise BookError(f"page {n}: panels must be a list of objects")
+        for x in panels:
+            if x.get("image") is not None and not isinstance(x["image"], str):
+                raise BookError(f"page {n}: a panel's image must be text")
 
 
 # ---------- fonts ----------
@@ -429,11 +438,50 @@ def missing_glyphs(book, text):
     return lacking(book["_measure"], sorted(set(text)))
 
 
+def panel_boxes(page):
+    """(x, y, width, height) in points of each panel of a comic page, row by row."""
+    panels = page.get("panels") or []
+    if not 1 <= len(panels) <= MAX_PANELS:
+        raise BookError(f"a comic page needs 1 to {MAX_PANELS} panels, this one has {len(panels)}" if panels
+                        else "no panels: a comic page needs 1 to 4 panels")
+    grid = str(page.get("grid") or "/".join("1" * len(panels)))
+    if not re.fullmatch(r"[1-3](/[1-3])*", grid):
+        raise BookError(f'grid "{grid}" is not understood: write the panels per row, such as "1/2"')
+    rows = [int(r) for r in grid.split("/")]
+    if sum(rows) != len(panels):
+        raise BookError(f'grid "{grid}" holds {sum(rows)} panels, the page has {len(panels)}')
+    heights = page.get("heights") or [1] * len(rows)
+    if not isinstance(heights, list) or len(heights) != len(rows) or \
+            not all(isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in heights):
+        raise BookError("heights needs one number per row, such as [3, 2]")
+    room, y, boxes = H - 2 * MARGIN - GUTTER * (len(rows) - 1), MARGIN, []
+    for count, weight in zip(rows, heights):
+        h, w = room * weight / sum(heights), (W - 2 * MARGIN - GUTTER * (count - 1)) / count
+        boxes += [(MARGIN + i * (w + GUTTER), y, w, h) for i in range(count)]
+        y += h + GUTTER
+    return boxes
+
+
+def nearest_ratio(w, h):
+    return min(RATIOS, key=lambda r: abs(int(r.split(":")[0]) / int(r.split(":")[1]) - w / h))
+
+
+def comic_problems(book, page):
+    """What is wrong with a comic page, as a list."""
+    try:
+        panel_boxes(page)
+    except BookError as e:
+        return [str(e)]
+    return []
+
+
 def caption_problem(book, page):
     """Why this caption cannot be set on its page, or None."""
     text, layout = page["caption"], page["layout"]
     if layout not in LAYOUTS:
         return f'unknown layout "{layout}" (use {", ".join(LAYOUTS)})'
+    if layout == "comic":
+        return "; ".join(comic_problems(book, page)) or None
     if page.get("text_area", "top") not in AREAS:
         return f'unknown text_area "{page["text_area"]}" (use {", ".join(AREAS)})'
     if not capacity(book, layout):
@@ -467,13 +515,19 @@ def variety_problems(pages):
     keys = ("shot", "angle", "subject", "place", "light", "layout")
     val = lambda p, k: str(p.get(k) or "").strip().lower()
     out, order = [], {p["id"]: i for i, p in enumerate(pages)}
-    story = [p for p in pages if p["layout"] not in ("cover", "text")]  # pages with a storyboard
+    # One entry per picture: a page, or each panel of a comic page. Covers and text pages have no storyboard.
+    story = []
+    for p in pages:
+        if p["layout"] == "comic":
+            story += [{**x, "id": f"{p['id']} panel {n}", "_panel": True} for n, x in enumerate(p.get("panels") or [], 1)]
+        elif p["layout"] not in ("cover", "text"):
+            story.append(p)
     for p in story:
-        lacking = [k for k in ("picture_idea", "subject", "place", "shot", "angle") if not val(p, k)]
-        if lacking:
-            out.append(f"{p['id']}: storyboard is missing {', '.join(lacking)}")
+        lacking_ = [k for k in ("picture_idea", "subject", "place", "shot", "angle") if not val(p, k)]
+        if lacking_:
+            out.append(f"{p['id']}: storyboard is missing {', '.join(lacking_)}")
         ret = p.get("returns")
-        if ret:
+        if ret and not p.get("_panel"):
             if order.get(ret.get("of"), len(pages)) >= order[p["id"]]:
                 out.append(f"{p['id']}: returns.of must name an earlier page")
             if not ret.get("change"):
@@ -484,10 +538,13 @@ def variety_problems(pages):
             continue
         diff = [k for k in keys if val(a, k) != val(b, k)]
         if not {"shot", "angle"} & set(diff) or len(diff) < 2:
-            out.append(f"{b['id']}: too close to the page before it ({a['id']}); "
+            unit = "panel" if b.get("_panel") else "page"
+            out.append(f"{b['id']}: too close to the {unit} before it ({a['id']}); "
                        "change the shot or angle, plus one other thing")
     first, groups = {}, {}
     for p in ready:
+        if p.get("_panel"):  # a comic shows the same people in the same place many times
+            continue
         look = (val(p, "subject"), val(p, "place"), val(p, "shot"))
         if not p.get("returns"):
             if look in first:
@@ -498,6 +555,18 @@ def variety_problems(pages):
     for (subject, place), ids in groups.items():
         if len(ids) > 3:
             out.append(f"{subject} / {place} is used {len(ids)} times ({', '.join(ids)}); could some show something else?")
+    return out
+
+
+def panel_shapes(book):
+    """For each comic panel without a picture yet, the shape to draw it in."""
+    out = []
+    for p in book["pages"]:
+        if p["layout"] != "comic" or comic_problems(book, p):
+            continue
+        for n, (x, box) in enumerate(zip(p["panels"], panel_boxes(p)), 1):
+            if not x.get("image"):
+                out.append(f"{p['id']} panel {n}: draw it about {nearest_ratio(box[2], box[3])}")
     return out
 
 
@@ -547,11 +616,9 @@ def compose(book, page, notes):
             raise BookError("style.ink is too hard to read on style.paper")
     if layout == "text":
         return Image.new("RGB", size, paper), lines, EDGE, style["ink"], True
-    path = book["_dir"] / page["image"]
-    try:
-        art = Image.open(path).convert("RGB")
-    except OSError as e:
-        raise BookError(f"{page['id']}: cannot open {path}: {e}")
+    if layout == "comic":
+        return compose_comic(book, page, notes), [], 0, style["ink"], False
+    art = open_art(book, page["id"], page["image"])
     height = len(lines) * style["caption_size"] * LEADING
     if layout in ("cover", "wordless", "full"):
         bg = cover_fit(art, *size, page["id"], notes)
@@ -585,6 +652,41 @@ def compose(book, page, notes):
         art = ImageChops.multiply(art, Image.new("RGB", art.size, paper))
     bg.paste(art, (x, y))
     return bg, lines, 430, style["ink"], False
+
+
+def open_art(book, name, image):
+    path = book["_dir"] / image
+    try:
+        return Image.open(path).convert("RGB")
+    except OSError as e:
+        raise BookError(f"{name}: cannot open {path}: {e}")
+
+
+def compose_comic(book, page, notes):
+    """The whole comic page as one image: panels in their grid, outlined, on paper."""
+    style = book["style"]
+    bg = Image.new("RGB", (W * PX, H * PX), rgb(style["paper"]))
+    draw = ImageDraw.Draw(bg)
+    for n, (panel, box) in enumerate(zip(page["panels"], panel_boxes(page)), 1):
+        x, y, w, h = (round(v * PX) for v in box)
+        name = f"{page['id']} panel {n}"
+        bg.paste(cover_fit(open_art(book, name, panel["image"]), w, h, name, notes), (x, y))
+        draw.rectangle((x, y, x + w - 1, y + h - 1), outline=rgb(style["ink"]), width=round(BORDER * PX))
+    return bg
+
+
+def page_alt(page):
+    """One description of the page for readers who cannot see it."""
+    if page["layout"] == "comic":
+        return " ".join(str(x.get("alt") or "").strip() for x in page["panels"]).strip()
+    return page.get("alt", "")
+
+
+def drawn(page):
+    """Does this page have everything it needs to be put on a sheet?"""
+    if page["layout"] == "comic":
+        return bool(page.get("panels")) and all(x.get("image") for x in page["panels"])
+    return bool(page.get("image")) or page["layout"] == "text"
 
 
 def baselines(book, lines, top):
@@ -684,7 +786,7 @@ def write_html(book, pages, out, notes):
     font, family = web_font(book, notes)
     face = f"@font-face{{font-family:Caption;src:url(data:font/ttf;base64,{b64(font)})}}\n" if font else ""
     body = "\n".join(
-        f'<section><img alt="{html.escape(page.get("alt", ""))}" src="data:image/jpeg;base64,{b64(jpeg(c[0], 84))}">'
+        f'<section><img alt="{html.escape(page_alt(page))}" src="data:image/jpeg;base64,{b64(jpeg(c[0], 84))}">'
         f"{caption_html(book, c, unit)}</section>"
         for page, c in pages)
     out.write_text(f"""<!DOCTYPE html>
@@ -730,7 +832,7 @@ def write_epub(book, pages, out, notes):
             z.writestr(f"OEBPS/{name}.xhtml", f'{head}<head><title>{esc(book["title"])}, page {n}</title>'
                        f'<meta name="viewport" content="width={W * PX}, height={H * PX}"/>'
                        f'<link rel="stylesheet" type="text/css" href="book.css"/></head><body>'
-                       f'<img src="{name}.jpg" alt="{esc(page.get("alt", ""))}"/>'
+                       f'<img src="{name}.jpg" alt="{esc(page_alt(page))}"/>'
                        f"{caption_html(book, c, unit)}</body></html>")
             cover = ' properties="cover-image"' if n == 1 else ""
             manifest += [f'<item id="{name}" href="{name}.xhtml" media-type="application/xhtml+xml"/>',
@@ -767,6 +869,8 @@ def cmd_check(args):
             problems.append(f"{p['id']}: {why}")
     for p in problems:
         print("-", p)
+    for line in panel_shapes(book):
+        print("·", line)
     done = sum(p.get("status") == "approved" for p in book["pages"])
     print(f"{len(book['pages'])} pages, {done} approved, {len(problems)} thing(s) to look at")
     return 1 if problems else 0
@@ -827,11 +931,10 @@ def cmd_sheet(args):
     else:
         book, notes = load(args.book), []
         for p in book["pages"]:
-            why = (p.get("image") or p["layout"] == "text") and caption_problem(book, p)
+            why = drawn(p) and caption_problem(book, p)
             if why:
                 raise BookError(f"{p['id']}: {why}")
-        items = [(p["id"], flat(book, compose(book, p, notes))) for p in book["pages"]
-                 if p.get("image") or p["layout"] == "text"]
+        items = [(p["id"], flat(book, compose(book, p, notes))) for p in book["pages"] if drawn(p)]
         if not items:
             raise BookError("no page has an image yet")
         print("\n".join("- " + n for n in notes))
@@ -858,6 +961,15 @@ def cmd_build(args):
         if why:
             problems.append(f"{p['id']}: {why}")
         if p["layout"] == "text":  # no picture to draw, describe, or approve
+            continue
+        if p["layout"] == "comic":
+            for n, x in enumerate(p.get("panels") or [], 1):
+                if not x.get("image"):
+                    problems.append(f"{p['id']} panel {n}: no image yet")
+                if not x.get("alt"):
+                    problems.append(f"{p['id']} panel {n}: needs alt, one sentence describing the picture")
+            if not args.draft and p.get("status") != "approved":
+                problems.append(f"{p['id']}: not approved yet (use --draft for a preview)")
             continue
         if not p.get("image"):
             problems.append(f"{p['id']}: no image yet")

@@ -475,6 +475,88 @@ class FormTests(StoryCase):
         r = self.run_cli("check", self.dir / "book.json")
         self.assertIn("t03: a picture book has a picture on every page", r.stdout)
 
+def panel(n, **fields):
+    base = {"sees": f"panel {n}", "image": f"art/c{n}.png", "alt": f"Panel {n}.", "picture_idea": "an idea",
+            "subject": f"subject {n}", "place": "field", "shot": ["wide", "close", "medium", "very wide"][n % 4],
+            "angle": ["low", "high", "eye level", "straight down"][n % 4]}
+    base.update(fields)
+    return base
+
+
+def comic_page(pid="c01", count=3, **fields):
+    return {"id": pid, "layout": "comic", "status": "approved", "panels": [panel(n) for n in range(1, count + 1)],
+            **fields}
+
+
+class ComicCase(BookCase):
+    def write_comic(self, *pages, **top):
+        pages = list(pages) or [comic_page()]
+        (self.dir / "art").mkdir(exist_ok=True)
+        for page_ in pages:
+            for n, pan in enumerate(page_.get("panels", [])):
+                if pan.get("image"):
+                    Image.new("RGB", (1200, 800), (60 + 40 * n, 90, 120)).save(self.dir / pan["image"])
+        return self.write_book(pages, **top)
+
+
+class ComicLayoutTests(ComicCase):
+    def test_builds_a_page_of_panels_in_every_format(self):
+        book = self.write_comic(comic_page(), comic_page("c02", 3, grid="1/2"), comic_page("c03", 1))
+        self.assertEqual(self.run_cli("check", book).returncode, 0)
+        r = self.run_cli("build", book, "--format", "pdf,html,epub", "-o", self.dir / "out")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        text = (self.dir / "out" / "pip-and-the-lamp.html").read_text(encoding="utf-8")
+        self.assertIn('alt="Panel 1. Panel 2. Panel 3."', text)
+        r = self.run_cli("sheet", book, "-o", self.dir / "sheet.png")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_panels_fill_the_page_in_rows_with_gutters(self):
+        self.run_cli("sheet", self.write_comic(comic_page(count=2, grid="2"), style={"paper": "#ffffff"}),
+                     "-o", self.dir / "sheet.png", "--columns", "1")
+        with Image.open(self.dir / "sheet.png") as sheet:
+            page_ = sheet.convert("RGB").crop((12, 34, 252, 34 + 427))  # the one page on the sheet
+            w, h = page_.size
+            self.assertEqual(page_.getpixel((w // 2, h // 2)), (255, 255, 255))      # gutter between two columns
+            self.assertNotEqual(page_.getpixel((w // 4, h // 2)), (255, 255, 255))   # left panel
+            self.assertNotEqual(page_.getpixel((3 * w // 4, h // 2)), (255, 255, 255))  # right panel
+
+    def test_names_what_is_wrong_with_a_comic_page(self):
+        cases = {"needs 1 to 4 panels": comic_page(count=5), "no panels": comic_page(count=0),
+                 'grid "2/2" holds 4 panels, the page has 3': comic_page(grid="2/2"),
+                 "heights needs one number per row": comic_page(heights=[1, 2])}
+        for message, page_ in cases.items():
+            r = self.run_cli("check", self.write_comic(page_))
+            self.assertEqual(r.returncode, 1, message)
+            self.assertIn(message, r.stdout)
+
+    def test_build_needs_every_panel_drawn_and_described(self):
+        page_ = comic_page()
+        del page_["panels"][1]["image"]
+        del page_["panels"][2]["alt"]
+        r = self.run_cli("build", self.write_comic(page_), "-o", self.dir / "out")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("c01 panel 2: no image yet", r.stderr)
+        self.assertIn("c01 panel 3: needs alt", r.stderr)
+
+    def test_check_tells_the_shape_to_draw_each_undrawn_panel(self):
+        page_ = comic_page(count=3, grid="1/2", status="planned")
+        for pan in page_["panels"]:
+            del pan["image"]
+        r = self.run_cli("check", self.write_comic(page_))
+        self.assertIn("c01 panel 1: draw it about 1:1", r.stdout)
+        self.assertIn("c01 panel 2: draw it about 9:16", r.stdout)
+
+    def test_neighbouring_panels_must_differ(self):
+        page_ = comic_page()
+        page_["panels"][1].update(shot=page_["panels"][0]["shot"], angle=page_["panels"][0]["angle"])
+        r = self.run_cli("check", self.write_comic(page_))
+        self.assertIn("c01 panel 2: too close to the panel before it", r.stdout)
+
+    def test_a_recurring_subject_is_normal_in_a_comic(self):
+        book = self.write_comic(comic_page(), comic_page("c02"))
+        r = self.run_cli("check", book)
+        self.assertNotIn("LOOK-ALIKE", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
