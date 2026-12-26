@@ -62,6 +62,9 @@ Pages are 9:16. Mix layouts by what the page needs, not in a fixed pattern.
 | `spot` | A quiet beat: small picture, empty page | 1:1 on plain white |
 | `wordless` | A big moment without a caption | 9:16 |
 | `cover` | Front or back cover, title drawn in the art | 9:16 |
+| `text` | A page of story text in an illustrated story, about 130 words in paragraphs | No picture |
+
+A `text` page has no storyboard fields, picture, or `alt`. `check` compares the picture pages on either side of it as neighbors.
 
 ## Color
 

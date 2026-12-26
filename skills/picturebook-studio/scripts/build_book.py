@@ -8,6 +8,7 @@
 
 Needs Pillow. Uses reportlab when present, so PDF text stays sharp and selectable;
 without it, PDF text is drawn into the page image. The book.json format is in TOOLS.md.
+A page with the layout "text" is a page of story text and needs no picture.
 """
 import argparse
 import base64
@@ -34,7 +35,8 @@ LEADING = 1.4
 LIGHT, DARK = "#fff8ec", "#2b2118"
 MIN_CONTRAST = 4.5
 MIN_CAPTION = 16
-LAYOUTS = {"cover": 0, "wordless": 0, "full": 5, "spot": 6, "panel": 11}  # most caption lines allowed
+LAYOUTS = {"cover": 0, "wordless": 0, "full": 5, "spot": 6, "panel": 11, "text": None}  # most caption lines allowed
+BLANK = "\u00a0"  # a line that holds the gap between two paragraphs on a text page
 AREAS = ("top", "middle", "bottom")
 DEFAULT_FONT = Path(__file__).resolve().parent.parent / "fonts" / "SourceSerifPro-Regular.ttf"
 CLOSERS = "、。，．！？；：」』）】》〉”’…"
@@ -140,6 +142,25 @@ def balanced(book, text):
     return best
 
 
+def text_lines(book, text):
+    """A text-only page: paragraphs at full width, with one blank line between them."""
+    lines = wrap(book, re.sub(r"\n\s*\n+", "\n\n", text.strip()), W - 2 * SIDE)
+    return [line or BLANK for line in lines]
+
+
+def page_lines(book, page):
+    if not page["caption"]:
+        return []
+    return text_lines(book, page["caption"]) if page["layout"] == "text" else balanced(book, page["caption"])
+
+
+def capacity(book, layout):
+    """Most lines a page of this layout can hold."""
+    if layout == "text":
+        return int((H - 2 * EDGE) / (book["style"]["caption_size"] * LEADING))
+    return LAYOUTS[layout]
+
+
 def missing_glyphs(book, text):
     font = book["_measure"]
     blank = bytes(font.getmask("\U0010ffff"))
@@ -160,19 +181,22 @@ def caption_problem(book, page):
         return f'unknown layout "{layout}" (use {", ".join(LAYOUTS)})'
     if page.get("text_area", "top") not in AREAS:
         return f'unknown text_area "{page["text_area"]}" (use {", ".join(AREAS)})'
-    if not LAYOUTS[layout]:
+    if not capacity(book, layout):
         return f'layout "{layout}" cannot carry a caption' if text else None
     if not text:
-        return 'no caption: write one, or use the layout "wordless"'
+        return "no text" if layout == "text" else 'no caption: write one, or use the layout "wordless"'
     if any(unicodedata.bidirectional(c) in ("R", "AL") or any(a <= ord(c) <= b for a, b in COMPLEX) for c in text):
         return "this script needs letter shaping that this tool does not do"
     bad = missing_glyphs(book, text)
     if bad:
         return f'the font has no {" ".join(bad)}: set style.font to a .ttf that covers this language'
     try:
-        n = len(balanced(book, text))
+        n = len(page_lines(book, page))
     except BookError as e:
         return str(e)
+    if layout == "text":
+        return f"text takes {n} lines, a text page holds {capacity(book, layout)}: split the page" \
+            if n > capacity(book, layout) else None
     if n > LAYOUTS[layout]:
         hint = 'use "panel" or shorten it' if layout != "panel" else "shorten it or split the page"
         return f'caption takes {n} lines, "{layout}" holds {LAYOUTS[layout]}: {hint}'
@@ -185,7 +209,7 @@ def variety_problems(pages):
     keys = ("shot", "angle", "subject", "place", "light", "layout")
     val = lambda p, k: str(p.get(k) or "").strip().lower()
     out, order = [], {p["id"]: i for i, p in enumerate(pages)}
-    story = [p for p in pages if p["layout"] != "cover"]
+    story = [p for p in pages if p["layout"] not in ("cover", "text")]  # pages with a storyboard
     for p in story:
         lacking = [k for k in ("picture_idea", "subject", "place", "shot", "angle") if not val(p, k)]
         if lacking:
@@ -256,19 +280,25 @@ def cover_fit(img, w, h, name, notes):
 
 
 def compose(book, page, notes):
-    """Return (background image, caption lines, y of the text block in points, ink colour)."""
+    """Return (background image, caption lines, y of the text block in points, ink colour, left-aligned?)."""
+    style, layout, size = book["style"], page["layout"], (W * PX, H * PX)
+    lines = page_lines(book, page)
+    if layout not in ("cover", "wordless", "full"):
+        paper = rgb(style["paper"])
+        if contrast(luminance(rgb(style["ink"])), luminance(paper)) < MIN_CONTRAST:
+            raise BookError("style.ink is too hard to read on style.paper")
+    if layout == "text":
+        return Image.new("RGB", size, paper), lines, EDGE, style["ink"], True
     path = book["_dir"] / page["image"]
     try:
         art = Image.open(path).convert("RGB")
     except OSError as e:
         raise BookError(f"{page['id']}: cannot open {path}: {e}")
-    style, layout, size = book["style"], page["layout"], (W * PX, H * PX)
-    lines = balanced(book, page["caption"]) if page["caption"] else []
     height = len(lines) * style["caption_size"] * LEADING
     if layout in ("cover", "wordless", "full"):
         bg = cover_fit(art, *size, page["id"], notes)
         if not lines:
-            return bg, [], 0, LIGHT
+            return bg, [], 0, LIGHT, False
         top = {"top": EDGE, "middle": (H - height) / 2, "bottom": H - EDGE - height}[page.get("text_area", "top")]
         box = tuple(round(v * PX) for v in (SIDE, top - 4, W - SIDE, top + height + 4))
         ink = max((LIGHT, DARK), key=lambda c: worst_contrast(bg, box, c))
@@ -284,22 +314,19 @@ def compose(book, page, notes):
                 bg = Image.composite(shade, plain, mask.point(lambda v, s=strength: v * s // 100))
                 if worst_contrast(bg, box, ink) >= MIN_CONTRAST:
                     break
-        return bg, lines, top, ink
-    paper = rgb(style["paper"])
-    if contrast(luminance(rgb(style["ink"])), luminance(paper)) < MIN_CONTRAST:
-        raise BookError("style.ink is too hard to read on style.paper")
+        return bg, lines, top, ink, False
     bg = Image.new("RGB", size, paper)
     if layout == "panel":
         panel = max(height + 2 * PAD, H * 0.22)
         pic_h = round((H - panel) * PX)
         bg.paste(cover_fit(art, size[0], pic_h, page["id"], notes), (0, 0))
-        return bg, lines, H - panel + (panel - height) / 2, style["ink"]
+        return bg, lines, H - panel + (panel - height) / 2, style["ink"], False
     art.thumbnail((280 * PX, 320 * PX), Image.LANCZOS)  # spot
     x, y = (size[0] - art.width) // 2, 80 * PX + (320 * PX - art.height) // 2
     if luminance(paper) > 0.5:  # a white picture background melts into light paper
         art = ImageChops.multiply(art, Image.new("RGB", art.size, paper))
     bg.paste(art, (x, y))
-    return bg, lines, 430, style["ink"]
+    return bg, lines, 430, style["ink"], False
 
 
 def baselines(book, lines, top):
@@ -309,12 +336,13 @@ def baselines(book, lines, top):
 
 def flat(book, composed):
     """Page image with the caption drawn in, for contact sheets and the no-reportlab PDF."""
-    bg, lines, top, ink = composed
+    bg, lines, top, ink, left = composed
     img = bg.copy()
     font = ImageFont.truetype(str(book["_font"]), book["style"]["caption_size"] * PX)
     draw = ImageDraw.Draw(img)
     for line, y in zip(lines, baselines(book, lines, top)):
-        draw.text((W * PX / 2, y * PX), line, font=font, fill=ink, anchor="ms")
+        if line != BLANK:
+            draw.text(((SIDE if left else W / 2) * PX, y * PX), line, font=font, fill=ink, anchor="ls" if left else "ms")
     return img
 
 
@@ -343,7 +371,7 @@ def write_pdf(book, pages, out, notes):
         pdf.setTitle(book["title"])
         pdf.setAuthor(book.get("author", ""))
         chapter = None
-        for page, (bg, lines, top, ink) in pages:
+        for page, (bg, lines, top, ink, left) in pages:
             if page.get("chapter") not in (None, chapter):
                 chapter = page["chapter"]
                 pdf.bookmarkPage(page["id"])
@@ -352,7 +380,10 @@ def write_pdf(book, pages, out, notes):
             pdf.setFont("Caption", book["style"]["caption_size"])
             pdf.setFillColor(ink)
             for line, y in zip(lines, baselines(book, lines, top)):
-                pdf.drawCentredString(W / 2, H - y, line)
+                if left:
+                    pdf.drawString(SIDE, H - y, line)
+                else:
+                    pdf.drawCentredString(W / 2, H - y, line)
             pdf.showPage()
         pdf.save()
     found = len(re.findall(rb"/Type\s*/Page\b(?!s)", out.read_bytes()))
@@ -360,12 +391,14 @@ def write_pdf(book, pages, out, notes):
         raise BookError(f"{out.name} has {found} pages, expected {len(pages)}")
 
 
-def caption_html(book, lines, top, ink, unit):
+def caption_html(book, composed, unit):
+    _, lines, top, ink, left = composed
     if not lines:
         return ""
     size = book["style"]["caption_size"]
-    spans = " ".join(f"<span>{html.escape(line)}</span>" for line in lines)
-    return (f'<p style="top:{unit(top)};font-size:{unit(size)};line-height:{unit(size * LEADING)};'
+    spans = " ".join(f"<span>{'&#160;' if line == BLANK else html.escape(line)}</span>" for line in lines)
+    side = f"left:{unit(SIDE)};width:auto;text-align:left;" if left else ""
+    return (f'<p style="{side}top:{unit(top)};font-size:{unit(size)};line-height:{unit(size * LEADING)};'
             f'color:{ink}">{spans}</p>')
 
 
@@ -377,9 +410,9 @@ def write_html(book, pages, out, notes):
     unit = lambda pt: f"{pt / W * 100:.3f}cqw"
     b64 = lambda data: base64.b64encode(data).decode()
     body = "\n".join(
-        f'<section><img alt="{html.escape(page["alt"])}" src="data:image/jpeg;base64,{b64(jpeg(bg, 84))}">'
-        f"{caption_html(book, lines, top, ink, unit)}</section>"
-        for page, (bg, lines, top, ink) in pages)
+        f'<section><img alt="{html.escape(page.get("alt", ""))}" src="data:image/jpeg;base64,{b64(jpeg(c[0], 84))}">'
+        f"{caption_html(book, c, unit)}</section>"
+        for page, c in pages)
     out.write_text(f"""<!DOCTYPE html>
 <html lang="{html.escape(book.get('language', 'en'))}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -413,14 +446,14 @@ def write_epub(book, pages, out, notes):
         z.writestr("OEBPS/book.css", f"@font-face{{font-family:Caption;src:url(caption{book['_font'].suffix})}}\n"
                    f"body{{margin:0;position:relative;width:{W * PX}px;height:{H * PX}px;font-family:Caption,serif}}\n"
                    f"img{{position:absolute;left:0;top:0;width:{W * PX}px;height:{H * PX}px}}\n{CSS}\n")
-        for n, (page, (bg, lines, top, ink)) in enumerate(pages, 1):
+        for n, (page, c) in enumerate(pages, 1):
             name = f"page{n:03d}"
-            z.writestr(f"OEBPS/{name}.jpg", jpeg(bg), compress_type=zipfile.ZIP_STORED)
+            z.writestr(f"OEBPS/{name}.jpg", jpeg(c[0]), compress_type=zipfile.ZIP_STORED)
             z.writestr(f"OEBPS/{name}.xhtml", f'{head}<head><title>{esc(book["title"])}, page {n}</title>'
                        f'<meta name="viewport" content="width={W * PX}, height={H * PX}"/>'
                        f'<link rel="stylesheet" type="text/css" href="book.css"/></head><body>'
-                       f'<img src="{name}.jpg" alt="{esc(page["alt"])}"/>'
-                       f"{caption_html(book, lines, top, ink, unit)}</body></html>")
+                       f'<img src="{name}.jpg" alt="{esc(page.get("alt", ""))}"/>'
+                       f"{caption_html(book, c, unit)}</body></html>")
             cover = ' properties="cover-image"' if n == 1 else ""
             manifest += [f'<item id="{name}" href="{name}.xhtml" media-type="application/xhtml+xml"/>',
                          f'<item id="{name}i" href="{name}.jpg" media-type="image/jpeg"{cover}/>']
@@ -490,10 +523,11 @@ def cmd_sheet(args):
     else:
         book, notes = load(args.book), []
         for p in book["pages"]:
-            why = p.get("image") and caption_problem(book, p)
+            why = (p.get("image") or p["layout"] == "text") and caption_problem(book, p)
             if why:
                 raise BookError(f"{p['id']}: {why}")
-        items = [(p["id"], flat(book, compose(book, p, notes))) for p in book["pages"] if p.get("image")]
+        items = [(p["id"], flat(book, compose(book, p, notes))) for p in book["pages"]
+                 if p.get("image") or p["layout"] == "text"]
         if not items:
             raise BookError("no page has an image yet")
         print("\n".join("- " + n for n in notes))
@@ -519,6 +553,8 @@ def cmd_build(args):
         why = caption_problem(book, p)
         if why:
             problems.append(f"{p['id']}: {why}")
+        if p["layout"] == "text":  # no picture to draw, describe, or approve
+            continue
         if not p.get("image"):
             problems.append(f"{p['id']}: no image yet")
         elif not args.draft and p.get("status") != "approved":

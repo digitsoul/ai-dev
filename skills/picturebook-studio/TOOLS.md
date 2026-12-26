@@ -74,8 +74,9 @@ In a tool without lasting files, give the user `book.json` at the end of every s
 ```
 
 - `status`: `planned`, `drawn`, or `approved`. Only the user's approval sets `approved`.
-- `alt`: one sentence describing the picture, for readers who cannot see it. Required.
-- `caption`: `\n` forces a line break.
+- `alt`: one sentence describing the picture, for readers who cannot see it. Required on every page with a picture.
+- `caption`: the words on the page. `\n` forces a line break. On a `text` page, a blank line (`\n\n`) starts a new paragraph.
+- A `text` page needs only `id`, `layout`, `caption`, and `chapter`: it has no picture to draw, describe, or approve.
 - `returns`: only on planned returns, see [`PICTURES.md`](./PICTURES.md).
 - `style.font`: optional path to a `.ttf`, relative to `book.json`. The bundled Source Serif Pro has no Chinese, Japanese, or Korean, so those books need a font the user may embed.
 - `caption_size` is one size for the whole book, at least 16.

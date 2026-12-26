@@ -135,6 +135,61 @@ class SheetTests(BookCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue((self.dir / "loose.png").is_file())
 
+PROSE = ("The lamp had been her mother's, and before that it had hung in a boat. "
+         "Nobody had asked the lamp what it wanted. It burned because it was lit, and it went out "
+         "because the oil was gone, and in between it made a small yellow room in the dark.")
+
+
+def text_page(pid, text=PROSE + "\n\n" + PROSE, **fields):
+    return {"id": pid, "layout": "text", "caption": text, **fields}
+
+
+class TextPageTests(BookCase):
+    def pages(self, **fields):
+        pages = sample_pages()
+        pages.insert(2, text_page("t01", chapter=1, **fields))
+        return pages
+
+    def test_text_page_needs_no_picture_alt_or_approval(self):
+        book = self.write_book(self.pages())
+        self.assertEqual(self.run_cli("check", book).returncode, 0)
+        r = self.run_cli("build", book, "--format", "pdf,html,epub", "-o", self.dir / "out")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("5 pages", r.stdout)
+
+    def test_text_is_left_aligned_paragraphs_in_html(self):
+        self.run_cli("build", self.write_book(self.pages()), "--format", "html", "-o", self.dir / "out")
+        text = (self.dir / "out" / "pip-and-the-lamp.html").read_text(encoding="utf-8")
+        self.assertIn("text-align:left", text)
+        self.assertEqual(text.count("The lamp had been her"), 2)
+        self.assertIn("<span>&#160;</span>", text)  # the blank line between the two paragraphs
+
+    def test_text_that_overflows_is_reported(self):
+        r = self.run_cli("check", self.write_book(self.pages(text=" ".join([PROSE] * 5))))
+        self.assertEqual(r.returncode, 1)
+        self.assertRegex(r.stdout, r"t01: text takes \d+ lines, a text page holds \d+: split the page")
+
+    def test_empty_text_page_is_reported(self):
+        r = self.run_cli("check", self.write_book(self.pages(text="")))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("t01: no text", r.stdout)
+
+    def test_text_page_does_not_hide_look_alike_neighbours(self):
+        pages = [sample_pages()[0], page("p02"), text_page("t01"), page("p03", light="cold blue")]
+        r = self.run_cli("check", self.write_book(pages))
+        self.assertIn("p03: too close to the page before it (p02)", r.stdout)
+
+    def test_text_page_appears_on_the_sheet(self):
+        pages = [text_page("t01"), text_page("t02")]
+        r = self.run_cli("sheet", self.write_book(pages), "-o", self.dir / "sheet.png")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_a_text_page_holds_about_130_words(self):
+        words = ("The lamp burned low and the room grew small around it while she waited. " * 40).split()
+        fits = lambda n: self.run_cli("check", self.write_book([text_page("t01", " ".join(words[:n]))])).returncode == 0
+        self.assertTrue(fits(120))
+        self.assertFalse(fits(190))
+
 
 if __name__ == "__main__":
     unittest.main()
