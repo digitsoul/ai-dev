@@ -1,6 +1,6 @@
 ---
 name: picturebook-studio
-description: Turn a rough idea, a theme, or a finished story into a picture book or a chaptered illustrated story made for phones, for kids, teens, or adults. First builds a story with real depth together with the user (premise, outline, chapters, pages) and saves it as an editable story file, then draws it in a style the user picks (manga, watercolor, retro, or their own) with varied pages, consistent characters, typeset text, and a finished PDF, HTML, or EPUB. Can stop after the story, draw from a saved story later, redraw only the pages a revision changed, and refresh a finished book whose pages look alike. Use when the user wants to write or create a picture book, storybook, illustrated story, or simple one-picture-per-page comic, or says the pages of their book look too similar.
+description: Turn a rough idea, a theme, or a finished story into a picture book, a chaptered illustrated story, or a comic or manga with panels and speech balloons, made for phones, for kids, teens, or adults. First builds a story with real depth together with the user (premise, outline, chapters, pages) and saves it as an editable story file, then draws it in a style the user picks (manga, watercolor, retro, or their own) from a full style definition, with varied pages, consistent characters, typeset text and balloons, and a finished PDF, HTML, or EPUB. Can stop after the story, draw from a saved story later, turn a captioned book into a comic, redraw only the pages a revision changed, and refresh a finished book whose pages look alike. Use when the user wants to write or create a picture book, storybook, illustrated story, comic, or manga, or says the pages of their book look too similar or do not look like the style they asked for.
 argument-hint: "[idea | story text or file | saved story.md | finished book to refresh]"
 ---
 # Picturebook Studio
@@ -17,7 +17,8 @@ Make a book with **a story worth reading without its pictures**, and pages that 
 ## Ground Rules
 
 - **Words live in `story.md`.** It is the only place they are edited. `sync` copies them into `book.json`, the record of every page.
-- **Captions are typeset, never drawn.** Image models misspell, and every wording change would mean a new picture. Only the cover title is drawn into the art. No sound effects or other lettering.
+- **Words are typeset, never drawn.** Image models misspell, and every wording change would mean a new picture. That holds for captions and for a comic's balloons, boxes, and sound effects, which the script places. Only the cover title is drawn into the art.
+- **A style is more than its rendering.** Character design and the style's own devices decide whether a book reads as the style it claims. Follow the full definition in [`STYLES.md`](./STYLES.md).
 - **The user's words stay theirs.** Suggest at most a few precise edits to a finished story and apply only what they approve.
 - **A tone the user sets is locked** (e.g., "slightly sad, slight hope"). Protect it in every later suggestion.
 - **Every picture either returns on purpose or looks clearly different.** See [`PICTURES.md`](./PICTURES.md).
@@ -31,16 +32,19 @@ Read what the user brought. Then ask only what changes the work, in one message,
 | Choice | Default |
 | :--- | :--- |
 | Reader: **kids**, **teen** (middle to high school), or **adult** | Ask. For kids, also ask the age and whether it is read aloud |
-| Form: **picture book** (few words) or **illustrated story** (chapters, every word printed, some text-only pages) | Picture book for kids; suggest an illustrated story for teen and adult |
+| Form: **picture book** (few words), **illustrated story** (chapters, every word printed, some text-only pages), or **comic** (panels and speech balloons) | Picture book for kids; suggest an illustrated story for teen and adult; comic when the look is manga or a comic |
 | Length | Agreed at the outline, with page and picture counts |
 | Ending and tone | Propose one with the premise |
-| Art style | Show the menu in [`STYLES.md`](./STYLES.md) with three marked as the best fit. The user picks, mixes, or describes their own |
+| Art style | Show the menu in [`STYLES.md`](./STYLES.md) with three marked as the best fit. The user picks, mixes, or describes their own. **Ask now**, since manga and comic looks set the form |
 | Format: PDF, HTML, EPUB, or several | PDF |
 
 - **Idea or theme:** build the story in step 2.
 - **Finished story:** keep the user's words and go to step 2's path for a finished story.
 - **Saved `story.md`:** read it, say in a few lines what it holds, and go to step 3.
 - **Finished book with dull or similar pages:** go to [Refresh a Finished Book](#refresh-a-finished-book).
+- **Finished captioned book that should be a comic, or the reverse:** follow "Changing the Form" in `STORY.md`. Say first how many pictures will be drawn again.
+
+A comic costs more pictures, about three per page. Say so when the form is chosen.
 
 Create one folder per book. Read [`TOOLS.md`](./TOOLS.md) for its layout. Settle how images will be made only when the user wants pictures now: **if this environment is new to the book, run the two-page test before promising anything.**
 
@@ -70,9 +74,10 @@ Fix what it reports. State the page and picture counts, cover included.
 
 Read [`PICTURES.md`](./PICTURES.md). Then make, in order:
 
-1. **Style:** turn the chosen style into a style block using [`STYLES.md`](./STYLES.md), and give each chapter a color mood. If the user is unsure, offer the same scene painted in two or three styles.
-2. **Character sheet:** front, side, and back views, expressions, *active* poses, costume, and props. Expect the first try to miss. Ask which way to move it: more cartoon, more painterly, cuter, more worn.
-3. **Setting sheet**, only for places that appear on several pages.
+1. **Style definition:** write out the chosen style's five parts using [`STYLES.md`](./STYLES.md) (rendering, character design, camera, devices, never), show them, and give each chapter a color mood. If the user is unsure, offer the same scene painted in two or three styles.
+2. **Character sheet:** designed **by the style's character rules**, with front, side, and back views, expressions, *active* poses, costume, and props. Expect the first try to miss. Ask which way to move it: more cartoon, more painterly, cuter, more worn.
+3. **Style sheet:** the one reference image `STYLES.md` describes, sent with every picture for style.
+4. **Setting sheet**, only for places that appear on several pages.
 
 A rejected design is replaced, not kept beside the new one. Say so.
 
@@ -88,18 +93,21 @@ Fix every look-alike it reports: find another picture, or mark the page as a pla
 
 Show the user a table: page, caption, picture in one line, layout, and "returns on purpose: *what changed*" where it applies. Mark the pages that leave the literal scene. If a cheap rough sketch of the pages is possible, show that too.
 
+**Comic pages:** storyboard each page as a whole, following "Comic Panels" in `PICTURES.md`: the grid, each panel's fields and device, and where each balloon sits. `check` names the shape to draw each panel. Show the table by page and panel, with the lines each panel carries.
+
 ## 5. Draw ✋
 
 1. **Cover first.** It sets palette and title lettering. Put the exact title in the prompt and read the result letter by letter.
-2. **Then pages, in batches of 10 to 14 at most**, using the prompt recipe in `PICTURES.md`. Save each try as a new file (`p07-v1.png`, `p07-v2.png`) and point `image` in `book.json` at the current one.
-3. **Check each page alone:** character, props, setting, story facts, stray letters or numbers, and calm space where the caption goes.
-4. **Check all pages together.** Look at the sheet at phone size, earlier chapters included:
+2. **Then pages, in batches of 10 to 14 pictures at most** (a comic page is several pictures), using the prompt recipe in `PICTURES.md`. Save each try as a new file (`p07-v1.png`, `p07-v2.png`) and point `image` in `book.json` at the current one.
+3. **Check each page alone:** character, props, setting, story facts, stray letters or numbers, and calm space where the caption goes. For a comic panel, then set each balloon's `tail` to the speaker's head.
+4. **Run the style check** from `STYLES.md` on the first pictures of the book, before drawing more. Tell the user the result.
+5. **Check all pages together.** Look at the sheet at phone size, earlier chapters included:
    ```bash
    python3 "<SKILL_DIR>/scripts/build_book.py" sheet <book-folder>/book.json -o <book-folder>/sheet.png
    ```
-   If two pages look alike at a glance, redraw one with a different idea, even if both are good.
-5. **Fix by editing first:** change the one wrong thing and keep the rest. Redraw only if the edit fails.
-6. **Show the batch** with the sheet, one line per page, and your honest notes. Mark pages `approved` only when the user approves them.
+   If two pages look alike at a glance, redraw one with a different idea, even if both are good. On comic pages, no balloon may cover a face or the point of its panel.
+6. **Fix by editing first:** change the one wrong thing and keep the rest. Redraw only if the edit fails.
+7. **Show the batch** with the sheet, one line per page, and your honest notes. Mark pages `approved` only when the user approves them.
 
 Return to step 4 for the next chapter.
 
