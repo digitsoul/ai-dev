@@ -4,6 +4,7 @@ A thin story cannot be rescued by its pictures. Build the story until it is wort
 
 ```text
 [A. Material] ─▶ [B. Under-story & premise ✋] ─▶ [C. Outline ✋] ─▶ [D. Chapters ⟲ ✋] ─▶ [E. Pages ✋]
+                                                                    (E depends on the form: captions, full text, or panels)
 ```
 
 **Short path:** a book with no chapters uses two stops. Show B, and after approval show the whole story with its pages (C, D, and E in one message). Every check below still runs.
@@ -24,6 +25,9 @@ Ask both at the start. They set how much the story may leave unsaid, as well as 
 | :--- | :--- | :--- |
 | **Picture book** | Few words on each page. The page shows short lines taken from the full text, and the picture carries the rest | Kids, and spare, poetic books for any reader |
 | **Illustrated story** | Chapters. **Every word of the full text is printed**, across pages that mix pictures with text-only pages | Teen and adult, and longer stories for older kids |
+| **Comic** | Several panels on each page. The story is told by **what happens in the panels and what the characters say**, in speech balloons, with almost no narration | Manga and comic looks, action, humor, dialogue |
+
+**The form must be known before the pages are split**, because a comic page is written differently from a captioned page. A look that is a comic by nature (manga, Western comic) means the comic form, so ask about the look early enough to know. If the user wants that look on single captioned pictures instead, say that it will read as an illustration style and not as a comic.
 
 Depth does not come from the reader's age or from length. It comes from the under-story.
 
@@ -56,6 +60,7 @@ After the premise is approved, show the outline:
 | :--- | :--- |
 | Picture book | Pages = beats, one picture each, plus the cover |
 | Illustrated story | Pages ≈ words ÷ 90, plus the cover. Pictures ≈ half the pages |
+| Comic | Pages ≈ story beats ÷ 3, plus the cover. **Pictures ≈ 3 per page**, since every panel is its own picture |
 
 Give words, pages, and pictures per chapter and in total, and call them estimates.
 
@@ -96,6 +101,21 @@ Split a chapter into pages only after its text is approved. For each page, recor
 - **Illustrated story:** break the full text at natural pauses and change nothing. Every word lands on a page. Put a picture at least **every second page**, and place pictures where something visible changes.
 - Each chapter needs its own color mood and at least one page unlike any other in the book.
 
+### Comic Pages
+
+The full text stays the source, but a comic page is not cut from it. **Adapt it into a script**: turn what the prose tells into things that are seen and said.
+
+- **One panel, one moment:** a single action, look, or reaction. If a panel needs "and then", it is two panels.
+- **Show, then say:** let the picture carry the action and the balloon carry what cannot be seen. A balloon never describes its own panel.
+- **Dialogue over narration:** make narration into speech, a thought, or a picture. Keep a narration box for time, place, and what nobody could say aloud. A page with more boxes than balloons is a captioned picture book again.
+- **Speech sounds spoken:** short, with the character's own voice. Break a long speech across panels with a reaction between.
+- **Rhythm:** two to four panels a page. Many small panels speed time up; one large panel stops it. Give the reveal, the turn, and the ending a whole page, with few words or none.
+- **The page turn:** end a page on a question, a reach, or a look off-panel, and answer it on the next.
+- **Sound effects** are for sounds the story needs: the snap, the growl, the silence after. A few per chapter.
+- **Emotion goes in the drawing:** write in the panel line what the face and body do, so the storyboard can use the look's own devices for it.
+
+Write each page as numbered panels (format in [`TOOLS.md`](./TOOLS.md)): what is seen, then who says what. Read the balloons aloud in order, without the pictures: the scene should still be followable, and no balloon should say what its picture already shows.
+
 ### What Fits a Page
 
 At the default text size. `check` reports text that does not fit. Shorten it or split the page; never shrink the text.
@@ -105,6 +125,7 @@ At the default text size. `check` reports text that does not fit. Shorten it or 
 | `full`, words on full-screen art | 25 words |
 | `panel`, words under the picture | 55 words |
 | `text`, a text-only page | 130 words |
+| `comic`, a page of panels | 2 to 4 panels, up to about 3 balloons a panel, under 25 words a balloon |
 
 ### Words by Reader, for Picture Books
 
@@ -116,6 +137,12 @@ Rules of thumb to adjust, not standards.
 | Kids 3–6, read aloud | 10–30 | Refrain, simple cause and effect |
 | Kids 6–9, reading alone | 20–50 | Short sentences, more plot, some new words |
 | Teen and adult | 0–50 | Restraint: the fewer the words, the more the picture carries |
+
+## Changing the Form
+
+A story can move to another form, for example a captioned picture book that should become a comic. The chapters' full text stays. The pages do not carry over: **split every chapter again for the new form** (E), show the new pages, and get approval ✋. Before starting, tell the user that every picture will be drawn again, and how many that is.
+
+When a user brings a finished captioned book and asks for a comic, do the same from its text: work out the under-story, then adapt each page into panels. Lines that are already speech become balloons almost unchanged; narration needs the most work.
 
 ## Revising Later
 
