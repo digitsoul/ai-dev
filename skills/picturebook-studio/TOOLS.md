@@ -181,8 +181,8 @@ For an **illustrated story**, `sync` also compares each chapter's pages with its
 - **Each panel is its own picture** with its own storyboard fields, `image`, and `alt`. `check` tells the shape to draw each undrawn panel, such as `c02 panel 1: draw it about 1:1`.
 - **`at`** places a line in its panel: `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, or `bottom-right`. Left out, lines take the corners in order.
 - **`tail`** is where the speaker's mouth or head is, as two numbers from 0 to 1 across and down the panel. Set it after looking at the drawn panel. Without it the balloon has no tail.
-- **`turn`** tilts a sound effect, in degrees.
-- `style.balloon_size` (default 12) and `style.sfx_size` (default 26) set the lettering sizes for the book.
+- **`turn`** tilts a sound effect, in degrees. **`size`** sets one line's letter size, for a shout on a whole-page panel.
+- `style.balloon_size` (default 13) and `style.sfx_size` (default 26) set the lettering sizes for the book.
 - The script draws the balloons and letters, so the words are always spelled as written. On a comic page they are part of the page image; the page's description for readers who cannot see it holds each panel's `alt` and its words.
 - `sync` keeps each panel's picture, storyboard, and balloon placement when the script changes, and refuses to drop a drawn panel without `--remove`.
 

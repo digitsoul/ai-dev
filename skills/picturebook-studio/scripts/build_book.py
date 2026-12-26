@@ -168,7 +168,7 @@ def load(path):
     if not isinstance(book, dict) or not book.get("title") or not isinstance(book.get("pages"), list) or not book["pages"]:
         raise BookError("book.json needs a title and a non-empty list of pages")
     check_shape(book)
-    style = {"caption_size": 18, "balloon_size": 12, "sfx_size": 26, "paper": "#f7f1e3", "ink": DARK,
+    style = {"caption_size": 18, "balloon_size": 13, "sfx_size": 26, "paper": "#f7f1e3", "ink": DARK,
              "balloon": "#ffffff", **book.get("style", {})}
     for key, least in (("balloon_size", 10), ("sfx_size", 14)):
         if not isinstance(style[key], (int, float)) or isinstance(style[key], bool) or style[key] < least:
@@ -320,7 +320,7 @@ def merge_panels(old, new):
         old_lines = kept.get("lines") or []
         lines = []
         for i, line in enumerate(panel["lines"]):
-            placed = {k: v for k, v in old_lines[i].items() if k in ("at", "tail", "turn")} \
+            placed = {k: v for k, v in old_lines[i].items() if k in ("at", "tail", "turn", "size")} \
                 if i < len(old_lines) and old_lines[i].get("kind", "speech") == line["kind"] else {}
             lines.append({**line, **placed})
         out.append({**kept, "sees": panel["sees"], "lines": lines})
@@ -603,7 +603,10 @@ def lettering(book, panel, box):
         if bad:
             problems.append(f'no font here has {" ".join(bad[:12])}: install a font for this language, or set style.font')
             continue
-        size = style["sfx_size"] if kind == "sfx" else style["balloon_size"]
+        size = line.get("size", style["sfx_size"] if kind == "sfx" else style["balloon_size"])
+        if not isinstance(size, (int, float)) or isinstance(size, bool) or not 10 <= size <= 80:
+            problems.append("size must be a number from 10 to 80")
+            continue
         pad_x, pad_y = (0, 0) if kind == "sfx" else (PAD_X, PAD_Y)
         inset = 0 if kind == "narration" else INSET
         length = lambda s: measure.getlength(s) * size / 100
