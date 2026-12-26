@@ -1,35 +1,122 @@
 # Story Guide
 
-A picture book is words and pictures telling **one story together**. If the caption says everything, the picture has nothing to do.
+A thin story cannot be rescued by its pictures. Build the story until it is worth reading **without** them, then split it into pages. The story is written with the user, in stages, and saved in `story.md` (format in [`TOOLS.md`](./TOOLS.md)).
 
-## Story Check
+```text
+[A. Material] ─▶ [B. Under-story & premise ✋] ─▶ [C. Outline ✋] ─▶ [D. Chapters ⟲ ✋] ─▶ [E. Pages ✋]
+```
 
-Run this before locking the text. Raise only real problems, each with a fix.
+**Short path:** a book with no chapters uses two stops. Show B, and after approval show the whole story with its pages (C, D, and E in one message). Every check below still runs.
 
-- **Want:** what does the main character want on page one or two, and what is in the way?
-- **Change:** what is different at the end, in them or in their world?
+**A finished story from the user:** keep their words. Work out its under-story (B) and tell them in a few lines what you read. Run the checks in D on it, suggest at most a few precise edits, apply only what they approve, then go to E.
+
+## Reader and Form
+
+Ask both at the start. They set how much the story may leave unsaid, as well as its words.
+
+| Reader | Can carry | Ending |
+| :--- | :--- | :--- |
+| **Kids** (ask the age, and whether it is read aloud) | One clear feeling and one change. Meaning is shown through what happens, never explained | Safe, but earned. Something small is still given up |
+| **Teen** (middle to high school) | Mixed feelings, unfair situations, a character who is partly wrong. Respect the reader: no lesson at the end | May be open or bittersweet |
+| **Adult** | Subtext, silence, loss, things that cannot be fixed. Say less than you mean | May refuse comfort, if the story earned it |
+
+| Form | What it is | Suits |
+| :--- | :--- | :--- |
+| **Picture book** | Few words on each page. The page shows short lines taken from the full text, and the picture carries the rest | Kids, and spare, poetic books for any reader |
+| **Illustrated story** | Chapters. **Every word of the full text is printed**, across pages that mix pictures with text-only pages | Teen and adult, and longer stories for older kids |
+
+Depth does not come from the reader's age or from length. It comes from the under-story.
+
+## A. Material
+
+Read everything the user brought. Then ask **one open question, with no options offered**: what real moment, person, or feeling is behind this idea? A true detail from the user is worth more than anything invented. If they have none, say so and go on.
+
+## B. Under-story and Premise ✋
+
+Before any plot, work out what the story is about underneath:
+
+| Part | Meaning | Weak | Stronger |
+| :--- | :--- | :--- | :--- |
+| **Question** | What the story explores and does not answer neatly | "Friendship matters" | "Can you keep a friend you have outgrown?" |
+| **Want** | What the main character is after, visible from the first pages | "To be happy" | "To keep the lamp lit all night" |
+| **Need** | What they need but cannot see, often in conflict with the want | The same as the want | "To find out the dark is not empty" |
+| **Cost** | What the ending takes from them | Nothing | "The lamp goes out for good" |
+| **Returning image** | One picture that comes back changed and carries the meaning | A decoration | "The lamp: lit, guarded, shared, dark" |
+
+Offer **two or three premises that differ in under-story**, not just in setting. For each: two or three sentences of story, then the five parts. Recommend one and say why. For kids, use the same five parts in plain terms.
+
+## C. Outline ✋
+
+After the premise is approved, show the outline:
+
+- **Per chapter:** what happens, what changes for the character, the small question the chapter opens, and how it moves the under-story.
+- **Size**, so the user approves it before any writing. Pictures cost money, and an outline is cheaper to trim than a drawn chapter.
+
+| Form | Estimate |
+| :--- | :--- |
+| Picture book | Pages = beats, one picture each, plus the cover |
+| Illustrated story | Pages ≈ words ÷ 90, plus the cover. Pictures ≈ half the pages |
+
+Give words, pages, and pictures per chapter and in total, and call them estimates.
+
+If the voice is not obvious, write the opening paragraph two ways and let the user choose before chapter one.
+
+## D. Chapters ✋
+
+Write **one chapter at a time**. Show it with your honest notes, revise it with the user, and start the next only when they approve. This is where most of the work with the user happens, so do not rush it.
+
+Run both checks on every chapter, and on the whole story at the end. Raise only real problems, each with a fix.
+
+### Depth Check
+
+- **One sentence:** say what this chapter means. If it could be printed on a greeting card, the chapter is not done.
+- **The familiar version:** name the story the reader has seen many times that this resembles. What does this one do differently?
+- **Left unsaid:** point to one thing the reader must work out. If everything is explained, cut an explanation.
+- **Cost:** did the character pay for what they got?
+- **Specific, not general:** is there a detail that could only belong to this story? Use what the user gave in A.
+
+### Craft Check
+
 - **Because, not and then:** does each beat happen because of the one before?
-- **Something to see:** does each page change something visible? If only the words change, merge the two pages.
-- **Swipe:** on a phone every swipe is a page turn. Does the page leave a question, and does the next one answer or twist it? Give a reveal its own page.
-- **Words and picture differ:** cut what the picture will show (colors, clothes, "she looked sad"). Keep what it cannot show: sounds, thoughts, time, names.
+- **Opposition:** does the obstacle have a believable reason and a real chance to win?
 - **Rhythm:** read it aloud. Mix short and long. Would a refrain help, and does its meaning change by the last time?
-- **Quiet and loud:** is there a page with almost no words, and one that surprises?
+- **Quiet and loud:** is there a passage with almost no words, and one that surprises?
 - **Ending:** is it earned, does it answer the opening, and is it the tone the user asked for?
 - **One place, one person?** Stories set in one room, or with a lone character who mostly thinks, produce look-alike pages. Plan for it now: memories, other times, objects, the world outside, what the character imagines.
 
-## Words by Reader
+Finish the whole story before any drawing starts, because a later chapter often changes an earlier one.
 
-Rules of thumb to adjust, not standards. For print, 32 pages and roughly 200 to 600 words are common; a phone book has no such limits.
+## E. Pages ✋
+
+Split a chapter into pages only after its text is approved. For each page, record its words and **one line saying what changes visibly**. Do not choose the picture here; that is the storyboard's job.
+
+- **Something to see:** each page changes something visible. If only the words change, merge two pages, or in an illustrated story make it a text-only page.
+- **Swipe:** on a phone every swipe is a page turn. Does the page leave a question, and does the next one answer or twist it? Give a reveal its own page.
+- **Picture book:** take each page's line from the full text, **shortened but not rewritten**. Cut what the picture will show (colors, clothes, "she looked sad"). Keep what it cannot show: sounds, thoughts, time, names.
+- **Illustrated story:** break the full text at natural pauses and change nothing. Every word lands on a page. Put a picture at least **every second page**, and place pictures where something visible changes.
+- Each chapter needs its own color mood and at least one page unlike any other in the book.
+
+### What Fits a Page
+
+At the default text size. `check` reports text that does not fit. Shorten it or split the page; never shrink the text.
+
+| Layout | Holds about |
+| :--- | :--- |
+| `full`, words on full-screen art | 25 words |
+| `panel`, words under the picture | 55 words |
+| `text`, a text-only page | 130 words |
+
+### Words by Reader, for Picture Books
+
+Rules of thumb to adjust, not standards.
 
 | Reader | Words per page | Notes |
 | :--- | :--- | :--- |
-| 0–3 | 1–10 | Name things, sounds, repetition, one clear object per picture |
-| 3–6, read aloud | 10–30 | Refrain, simple cause and effect, a safe ending |
-| 6–9, reading alone | 20–50 | Short sentences, more plot, some new words |
-| Older children and adults | 0–50 | Restraint: the fewer the words, the more the picture carries |
+| Kids 0–3 | 1–10 | Name things, sounds, repetition, one clear object per picture |
+| Kids 3–6, read aloud | 10–30 | Refrain, simple cause and effect |
+| Kids 6–9, reading alone | 20–50 | Short sentences, more plot, some new words |
+| Teen and adult | 0–50 | Restraint: the fewer the words, the more the picture carries |
 
-**What fits a phone page** at the default text size: about 25 words on full-screen art, 55 on a text panel. `check` reports captions that do not fit. Shorten them or split the page; never shrink the text.
+## Revising Later
 
-## Long Stories
-
-Write the full prose first, then take each caption from it, **shortened but not rewritten**. Each chapter needs its own small question and answer, its own color mood, and at least one page unlike any other in the book.
+The story can change after it is approved, even after pages are drawn. **Edit the words only in `story.md`**, then run `sync` (see [`TOOLS.md`](./TOOLS.md)). It lists the pages that were added, changed, or removed. A changed line often needs no new picture, because the words are typeset and not drawn. Look at each changed page and redraw only where the picture no longer fits.
