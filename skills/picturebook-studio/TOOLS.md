@@ -41,14 +41,91 @@ If references are ignored, repeat the full character description in each prompt 
 
 ```text
 <book>/
-├── book.json     every page: text, storyboard, current image, status
-├── story.md      the locked story, for long books
+├── story.md      the story: every chapter's full text and its pages. The only place words are edited
+├── book.json     every page: words (copied from story.md), storyboard, current image, status
 ├── sheets/       approved character and setting sheets
 ├── art/          p07-v1.png, p07-v2.png … (never overwrite a version)
 └── out/          finished files
 ```
 
 In a tool without lasting files, give the user `book.json` at the end of every session and ask for it back at the next one.
+
+### `story.md`
+
+```markdown
+---
+title: Pip and the Lamp
+author:
+language: en
+reader: adult
+form: illustrated story
+tone: slightly sad, slight hope
+---
+
+## Under-story
+- **Question:** Can you keep a light you did not ask for?
+- **Want:** … **Need:** … **Cost:** … **Returning image:** …
+
+## Outline
+…
+
+# Chapter 1: The Box
+
+The chapter's full text, in paragraphs.
+
+## Pages
+
+### p02 (panel)
+She had not meant to keep the lamp.
+
+> Sees: a box on a kitchen table, lid half open.
+
+### t03 (text)
+A paragraph of the full text.
+
+The next paragraph.
+
+### p04 (wordless)
+> Sees: the street goes dark, one window at a time.
+```
+
+- **`# Chapter N: Title`** starts a chapter. A book without chapters uses one `# Story` heading. Every line that starts with `# ` is read as a chapter, so use that only for chapters.
+- **The full text** is everything between the chapter heading and its first `## ` heading. Anything before the first chapter (under-story, outline) and any other `## ` section inside a chapter, such as `## Notes`, is for people and is not copied.
+- **`## Pages`** holds the chapter's pages, each under **`### <id>`**. Ids are yours to choose, must be unique, and must not change once a page is drawn. Use `p…` for picture pages and `t…` for text pages.
+- **A layout in brackets** sets the page's layout. Name it for `text` and `wordless` pages; elsewhere leave it out, so the storyboard can choose between `full`, `panel`, and `spot`.
+- **Lines starting with `>`** say what changes visibly on the page. They are saved as `sees` and never printed.
+- Everything else under a page is its words. A line break is kept on a picture page; on a `text` page a blank line starts a new paragraph.
+- The cover has no words and is not listed. `sync` adds one to a new book.
+
+**A comic page** is a script of numbered panels. Each panel says what is seen, then who says what:
+
+```markdown
+### c02 (comic)
+> Sees: Kip arrives hungry and rejects the first cob.
+
+1. Close on Kip's belly, both hands pressed to it.
+   - SFX: GRRROWL
+   - Kip (thought): So hungry...
+2. Kip holds up a small cob and frowns at it.
+   - Narration: The first cob was neat and little.
+   - Kip: Too small!
+```
+
+- **`1.`, `2.`, …** start a panel, followed by what the reader sees in it. A page holds 1 to 4 panels.
+- **`- Name: words`** is a speech balloon, **`- Name (thought): words`** a thought balloon, **`- Narration: words`** a narration box, and **`- SFX: WORD`** a sound effect.
+- Keep a balloon under 25 words and a panel to about 3 balloons. `check` reports more.
+
+**Copy the words into `book.json` after every change to the story:**
+
+```bash
+python3 "<SKILL_DIR>/scripts/build_book.py" sync <book-folder>/story.md [--dry-run]
+```
+
+It creates `book.json` if there is none, follows the story's page order, and lists the pages **added**, **changed**, and **removed**. Storyboard fields and pictures of the pages that stay are kept. A page whose words changed, or whose layout the story changed, goes from `approved` back to `drawn`, so `build` refuses it until someone has looked at it again.
+
+`sync` **refuses to remove a page that already has a picture**, and writes nothing. That happens when a page was cut, when its id was renamed, or when a heading slip hides the pages. Check the story first; if the removal is intended, tell the user which pictures go and run it again with `--remove`. Never edit `caption` in `book.json` by hand, because the next `sync` overwrites it.
+
+For an **illustrated story**, `sync` also compares each chapter's pages with its full text and reports any words the pages leave out, add, or reorder. `check` reports two text pages in a row, since that form needs a picture at least every second page. A **picture book** may shorten the full text, and `check` questions any text-only page in it.
 
 ### `book.json`
 
@@ -74,12 +151,40 @@ In a tool without lasting files, give the user `book.json` at the end of every s
 ```
 
 - `status`: `planned`, `drawn`, or `approved`. Only the user's approval sets `approved`.
-- `alt`: one sentence describing the picture, for readers who cannot see it. Required.
-- `caption`: `\n` forces a line break.
+- `alt`: one sentence describing the picture, for readers who cannot see it. Required on every page with a picture.
+- `caption`: the words on the page. `\n` forces a line break. On a `text` page, a blank line (`\n\n`) starts a new paragraph.
+- A `text` page needs only `id`, `layout`, `caption`, and `chapter`: it has no picture to draw, describe, or approve.
 - `returns`: only on planned returns, see [`PICTURES.md`](./PICTURES.md).
-- `style.font`: optional path to a `.ttf`, relative to `book.json`. The bundled Source Serif Pro has no Chinese, Japanese, or Korean, so those books need a font the user may embed.
+- `style.font`: optional path to a font file, relative to `book.json`. Leave it out unless the user wants a particular font. See [Fonts](#fonts).
+- `language`: the book's language code, such as `en`, `zh`, `zh-TW`, `ja`, or `ko`. It also guides the font choice.
 - `caption_size` is one size for the whole book, at least 16.
+- A `comic` page holds `panels` instead of one picture. See [Comic pages](#comic-pages).
 - You may add your own fields, such as `notes`. The script ignores them.
+
+### Comic pages
+
+`sync` writes each panel's `sees` and `lines` from the story. At the storyboard, add the rest:
+
+```json
+{ "id": "c02", "chapter": 1, "layout": "comic", "status": "drawn", "grid": "1/2", "heights": [2, 3],
+  "panels": [
+    { "sees": "Close on Kip's belly, both hands pressed to it.",
+      "picture_idea": "Two small hands on a round belly, nothing else in frame",
+      "subject": "belly", "place": "field", "shot": "extreme close", "angle": "eye level", "light": "noon",
+      "image": "art/c02-1-v1.png", "alt": "A monkey's hands pressed to its belly",
+      "lines": [
+        { "kind": "sfx", "text": "GRRROWL", "at": "bottom-right", "turn": -8 },
+        { "kind": "thought", "who": "Kip", "text": "So hungry...", "at": "top-left", "tail": [0.5, 0.6] } ] } ] }
+```
+
+- **`grid`**: panels per row, top to bottom. `"1/2"` is one wide panel above two side by side. Left out, every panel gets its own row. **`heights`** gives the rows' relative heights.
+- **Each panel is its own picture** with its own storyboard fields, `image`, and `alt`. `check` tells the shape to draw each undrawn panel, such as `c02 panel 1: draw it about 1:1`.
+- **`at`** places a line in its panel: `top-left`, `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, or `bottom-right`. Left out, lines take the corners in order.
+- **`tail`** is where the speaker's mouth or head is, as two numbers from 0 to 1 across and down the panel. Set it after looking at the drawn panel. Without it the balloon has no tail.
+- **`turn`** tilts a sound effect, in degrees from -90 to 90. **`size`** sets one line's letter size (10 to 80), for a shout on a whole-page panel.
+- `style.balloon_size` (default 13) and `style.sfx_size` (default 26) set the lettering sizes for the book, and `style.balloon` the fill color of balloons (default white).
+- The script draws the balloons and letters, so the words are always spelled as written. On a comic page they are part of the page image; the page's description for readers who cannot see it holds each panel's `alt` and its words.
+- `sync` keeps each panel's picture, storyboard, and balloon placement when the script changes. It follows a panel by its unchanged description and a line by its unchanged words, and otherwise by position, so reword a panel and move it in two separate syncs. It refuses to drop a drawn panel without `--remove`.
 
 ## Building
 
@@ -95,6 +200,16 @@ Needs Python with Pillow. With `reportlab` installed, PDF captions stay sharp an
 | HTML | One scrolling file with everything inside and no scripts | Some phones only preview attached HTML files |
 | EPUB | Apple Books, Google Play Books | Kindle is unreliable, so do not promise it |
 
-**Not supported:** print files, facing pages, several comic panels with speech balloons, and writing that runs right to left or whose letters join or stack (Arabic, Hebrew, Hindi, Thai, and similar). Say so early.
+### Fonts
 
-*The bundled font, Source Serif Pro by Adobe, is under the SIL Open Font License; see [`fonts/OFL.txt`](./fonts/OFL.txt).*
+Never ask the user for a font file. The script chooses the font:
+
+1. The bundled fonts, when they have every character in the book: Source Serif Pro for captions and text pages, Comic Neue for balloons, Bangers for sound effects.
+2. Otherwise the best installed font that does, such as one for Chinese, Japanese, or Korean. The script prints the font it picked.
+3. If `check` reports `no installed font has …`, download a free font for that language (Noto Serif or Noto Sans, both under the SIL Open Font License) into `<book>/fonts/` and set `style.font` to it. Without network access, tell the user which font to install.
+
+A font over 3 MB, or a font collection file (`.ttc`), is not placed inside HTML or EPUB files. Those then use the reader's own font for the language, and line widths may differ slightly. PDF always carries the text as set.
+
+**Not supported:** print files, facing pages, pages read right to left, more than 4 panels on a page, and writing that runs right to left or whose letters join or stack (Arabic, Hebrew, Hindi, Thai, and similar). Say so early.
+
+*The bundled fonts are under the SIL Open Font License: Source Serif Pro by Adobe ([`fonts/OFL.txt`](./fonts/OFL.txt)), Comic Neue for balloons ([`fonts/OFL-ComicNeue.txt`](./fonts/OFL-ComicNeue.txt)), and Bangers for sound effects ([`fonts/OFL-Bangers.txt`](./fonts/OFL-Bangers.txt)).*

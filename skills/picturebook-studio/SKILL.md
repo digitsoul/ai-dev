@@ -1,22 +1,24 @@
 ---
 name: picturebook-studio
-description: Turn an idea, a theme, or a finished story into an illustrated picture book or chaptered storybook made for phones, in a style the user picks (manga, watercolor, retro, or their own), with varied and imaginative pages, consistent characters, typeset captions, and a finished PDF, HTML, or EPUB. Also refreshes a finished book by finding look-alike pages and redrawing them. Use when the user wants to create a picture book, storybook, illustrated story, or simple one-picture-per-page comic, or says the pages of their book look too similar.
-argument-hint: "[idea | story text or file | finished book to refresh]"
+description: Turn a rough idea, a theme, or a finished story into a picture book, a chaptered illustrated story, or a comic or manga with panels and speech balloons, made for phones, for kids, teens, or adults. First builds a story with real depth together with the user (premise, outline, chapters, pages) and saves it as an editable story file, then draws it in a style the user picks (manga, watercolor, retro, or their own) from a full style definition, with varied pages, consistent characters, typeset text and balloons, and a finished PDF, HTML, or EPUB. Can stop after the story, draw from a saved story later, turn a captioned book into a comic, redraw only the pages a revision changed, and refresh a finished book whose pages look alike. Use when the user wants to write or create a picture book, storybook, illustrated story, comic, or manga, or says the pages of their book look too similar or do not look like the style they asked for.
+argument-hint: "[idea | story text or file | saved story.md | finished book to refresh]"
 ---
 # Picturebook Studio
 
-Make a book whose pages look **varied side by side, yet clearly belong together**. Plan the pictures as a whole book first, then draw them.
+Make a book with **a story worth reading without its pictures**, and pages that look **varied side by side, yet clearly belong together**. Finish the story first. Then plan the pictures as a whole book, and draw them.
 
 ```text
-[1. Start] ─▶ [2. Story] ─▶ [3. Look] ─▶ [4. Storyboard ⟲] ─▶ [5. Draw ⟲] ─▶ [6. Build]
-                 ✋             ✋              ✋                   ✋      (4–5 repeat per chapter)
+[1. Start] ─▶ [2. Story ⟲] ─▶ [3. Look] ─▶ [4. Storyboard ⟲] ─▶ [5. Draw ⟲] ─▶ [6. Build]
+                 ✋  └─▶ may stop here      ✋              ✋                   ✋      (4–5 repeat per chapter)
 ```
 
 ✋ = show the result and **stop until the user approves**. Never start the next chapter unasked.
 
 ## Ground Rules
 
-- **Captions are typeset, never drawn.** Image models misspell, and every wording change would mean a new picture. Only the cover title is drawn into the art. No sound effects or other lettering.
+- **Words live in `story.md`.** It is the only place they are edited. `sync` copies them into `book.json`, the record of every page.
+- **Words are typeset, never drawn.** Image models misspell, and every wording change would mean a new picture. That holds for captions and for a comic's balloons, boxes, and sound effects, which the script places. Only the cover title is drawn into the art.
+- **A style is more than its rendering.** Character design and the style's own devices decide whether a book reads as the style it claims. Follow the full definition in [`STYLES.md`](./STYLES.md).
 - **The user's words stay theirs.** Suggest at most a few precise edits to a finished story and apply only what they approve.
 - **A tone the user sets is locked** (e.g., "slightly sad, slight hope"). Protect it in every later suggestion.
 - **Every picture either returns on purpose or looks clearly different.** See [`PICTURES.md`](./PICTURES.md).
@@ -29,38 +31,59 @@ Read what the user brought. Then ask only what changes the work, in one message,
 
 | Choice | Default |
 | :--- | :--- |
-| Reader (age, read alone or aloud) | Ask, since it sets words and length |
-| Length | The fewest pages that carry the story |
-| Ending and tone | Propose one |
-| Art style | Show the menu in [`STYLES.md`](./STYLES.md) with three marked as the best fit. The user picks, mixes, or describes their own |
+| Reader: **kids**, **teen** (middle to high school), or **adult** | Ask. For kids, also ask the age and whether it is read aloud |
+| Form: **picture book** (few words), **illustrated story** (chapters, every word printed, some text-only pages), or **comic** (panels and speech balloons) | Picture book for kids; suggest an illustrated story for teen and adult; comic when the look is manga or a comic |
+| Length | Agreed at the outline, with page and picture counts |
+| Ending and tone | Propose one with the premise |
+| Art style | Show the menu in [`STYLES.md`](./STYLES.md) with three marked as the best fit. The user picks, mixes, or describes their own. **Ask now**, since manga and comic looks set the form |
 | Format: PDF, HTML, EPUB, or several | PDF |
 
-- **Theme only:** propose a premise with a main character who wants something, and one image that can return with a change.
-- **Finished story:** go to the story check in step 2.
+- **Idea or theme:** build the story in step 2.
+- **Finished story:** keep the user's words and go to step 2's path for a finished story.
+- **Saved `story.md`:** read it, say in a few lines what it holds, and go to step 3.
 - **Finished book with dull or similar pages:** go to [Refresh a Finished Book](#refresh-a-finished-book).
-- **Idea still vague:** offer `/brainstorm` if it is installed.
+- **Finished captioned book that should be a comic, or the reverse:** follow "Changing the Form" in `STORY.md`. Say first how many pictures will be drawn again.
 
-Read [`TOOLS.md`](./TOOLS.md) now and settle how images will be made here. **If this environment is new to the book, run its two-page test before promising anything.** Create one folder per book with a `book.json`, the record of every page.
+A comic costs more pictures, about three per page. Say so when the form is chosen.
+
+Create one folder per book. Read [`TOOLS.md`](./TOOLS.md) for its layout. Settle how images will be made only when the user wants pictures now: **if this environment is new to the book, run the two-page test before promising anything.**
 
 ## 2. Story ✋
 
-Read [`STORY.md`](./STORY.md). Write or check the story, then split it into pages with one beat and one caption each. Run the story check, fix what it finds, and state the page count, cover included.
+Read [`STORY.md`](./STORY.md) and follow its stages. Each ✋ is a stop:
 
-For a long story, offer the text as a document the user can edit. When it comes back, flag small logic or continuity slips. After approval the text is **locked**.
+1. **Material:** ask for the real moment, person, or feeling behind the idea.
+2. **Under-story and premise ✋:** two or three premises, each with its question, want, need, cost, and returning image.
+3. **Outline ✋:** chapters, with estimated words, pages, and pictures.
+4. **Chapters ✋, one at a time:** write, run the depth and craft checks, show your honest notes, and revise with the user.
+5. **Pages ✋:** split each approved chapter into pages.
+
+A short book without chapters takes two stops: the premise, then the whole story with its pages.
+
+Save every approved stage to `story.md` as you go, so nothing depends on the chat. After each change run:
+
+```bash
+python3 "<SKILL_DIR>/scripts/build_book.py" sync <book-folder>/story.md
+```
+
+Fix what it reports. State the page and picture counts, cover included.
+
+**The user may stop here.** Give them `story.md` and say that drawing can start from it at any time. Finish the whole story before any drawing.
 
 ## 3. Look ✋
 
 Read [`PICTURES.md`](./PICTURES.md). Then make, in order:
 
-1. **Style:** turn the chosen style into a style block using [`STYLES.md`](./STYLES.md), and give each chapter a color mood. If the user is unsure, offer the same scene painted in two or three styles.
-2. **Character sheet:** front, side, and back views, expressions, *active* poses, costume, and props. Expect the first try to miss. Ask which way to move it: more cartoon, more painterly, cuter, more worn.
-3. **Setting sheet**, only for places that appear on several pages.
+1. **Style definition:** write out the chosen style's five parts using [`STYLES.md`](./STYLES.md) (rendering, character design, camera, devices, never), show them, and give each chapter a color mood. If the user is unsure, offer the same scene painted in two or three styles.
+2. **Character sheet:** designed **by the style's character rules**, with front, side, and back views, expressions, *active* poses, costume, and props. Expect the first try to miss. Ask which way to move it: more cartoon, more painterly, cuter, more worn.
+3. **Style sheet:** the one reference image `STYLES.md` describes, sent with every picture for style.
+4. **Setting sheet**, only for places that appear on several pages.
 
 A rejected design is replaced, not kept beside the new one. Say so.
 
 ## 4. Storyboard ✋
 
-Plan the pictures of the whole short book, or of the next chapter, before drawing any of them. Fill in each page's storyboard fields in `book.json`, then run:
+Plan the pictures of the whole short book, or of the next chapter, before drawing any of them. Start from each page's `sees` line, which says what changes visibly. Fill in the storyboard fields of every picture page in `book.json` (text-only pages have none), then run:
 
 ```bash
 python3 "<SKILL_DIR>/scripts/build_book.py" check <book-folder>/book.json
@@ -70,18 +93,21 @@ Fix every look-alike it reports: find another picture, or mark the page as a pla
 
 Show the user a table: page, caption, picture in one line, layout, and "returns on purpose: *what changed*" where it applies. Mark the pages that leave the literal scene. If a cheap rough sketch of the pages is possible, show that too.
 
+**Comic pages:** storyboard each page as a whole, following "Comic Panels" in `PICTURES.md`: the grid, each panel's fields and device, and where each balloon sits. `check` names the shape to draw each panel. Show the table by page and panel, with the lines each panel carries.
+
 ## 5. Draw ✋
 
 1. **Cover first.** It sets palette and title lettering. Put the exact title in the prompt and read the result letter by letter.
-2. **Then pages, in batches of 10 to 14 at most**, using the prompt recipe in `PICTURES.md`. Save each try as a new file (`p07-v1.png`, `p07-v2.png`) and point `image` in `book.json` at the current one.
-3. **Check each page alone:** character, props, setting, story facts, stray letters or numbers, and calm space where the caption goes.
-4. **Check all pages together.** Look at the sheet at phone size, earlier chapters included:
+2. **Then pages, in batches of 10 to 14 pictures at most** (a comic page is several pictures), using the prompt recipe in `PICTURES.md`. Save each try as a new file (`p07-v1.png`, `p07-v2.png`) and point `image` in `book.json` at the current one.
+3. **Check each page alone:** character, props, setting, story facts, stray letters or numbers, and calm space where the caption goes. For a comic panel, then set each balloon's `tail` to the speaker's head.
+4. **Run the style check** from `STYLES.md` on the first pictures of the book, before drawing more. Tell the user the result.
+5. **Check all pages together.** Look at the sheet at phone size, earlier chapters included:
    ```bash
    python3 "<SKILL_DIR>/scripts/build_book.py" sheet <book-folder>/book.json -o <book-folder>/sheet.png
    ```
-   If two pages look alike at a glance, redraw one with a different idea, even if both are good.
-5. **Fix by editing first:** change the one wrong thing and keep the rest. Redraw only if the edit fails.
-6. **Show the batch** with the sheet, one line per page, and your honest notes. Mark pages `approved` only when the user approves them.
+   If two pages look alike at a glance, redraw one with a different idea, even if both are good. On comic pages, no balloon may cover a face or the point of its panel.
+6. **Fix by editing first:** change the one wrong thing and keep the rest. Redraw only if the edit fails.
+7. **Show the batch** with the sheet, one line per page, and your honest notes. Mark pages `approved` only when the user approves them.
 
 Return to step 4 for the next chapter.
 
@@ -95,10 +121,19 @@ It refuses missing or unapproved pages, and captions that do not fit or contain 
 
 Deliver the file itself in the same message, with its page count. Offer to redo any single page, or to add another format. Both reuse the existing pictures.
 
+## Change the Story Later
+
+The story can change at any time, even after pages are drawn.
+
+1. Edit `story.md`, with the same checks as in step 2, and get the user's approval of the new text ✋.
+2. Run `sync`. It lists the pages added, changed, and removed, and sends changed pages back for another look.
+3. Look at each changed page with its new words. **Redraw only where the picture no longer fits**; a changed line often needs no new picture. Storyboard and draw the added pages, and run `check` again.
+4. Tell the user which pages were redrawn, which kept their picture, and why. Then build again.
+
 ## Refresh a Finished Book
 
 1. **See it whole.** Turn the pages into images and make a sheet with `sheet --images`. Group the look-alikes and show the user the groups with counts.
-2. **Find the cause.** Copy the captions out exactly. Usually the words are fine and the picture kept showing *where the character is* instead of *what the line means*.
+2. **Find the cause.** Copy the captions out exactly, straight into `book.json`: a refreshed book has no `story.md` unless the user also wants to rework the story. Usually the words are fine and the picture kept showing *where the character is* instead of *what the line means*.
 3. **Choose what returns.** Keep the few pages where the repeated picture earns its place. Storyboard new ideas for the rest and get approval ✋.
 4. **Agree how much to redo.** If captions were drawn into the old art, the new pages will not match. Offer: remove the old captions with image edits and typeset the whole book (recommended), or redraw everything. Pages that are not 9:16 can use the `panel` layout or be extended by an image edit.
 5. Continue from step 5.
