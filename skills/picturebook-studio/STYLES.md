@@ -48,32 +48,34 @@ A style is five things. Write all five for the chosen style before the character
 | **4. Signature devices** | The style's own ways to show motion and feeling | One or two chosen per picture, by what it feels; recorded as `device` |
 | **5. Never** | What breaks the style, each with the words to write instead | Checked on every picture |
 
-- **A style with its own file in [`styles/`](./styles/)** is already written out: read that file and use it. Written so far: [`manga`](./styles/manga.md).
-- **Any other style:** write the five parts yourself in the same shape as `styles/manga.md`, starting from the rendering line in the table below. Part 2 matters most: decide how a face, a body, and an animal look in this style, in words an image tool can follow.
+- **Each of the 14 menu styles has its own file** in [`styles/`](./styles/), listed below. Read the chosen style's file and use it; do not work from memory of the style.
+- **A mix** ("watercolor with manga faces") takes part 1 from one file and part 2 from the other. Read both, and write the combined five parts out for the user.
+- **The user's own style:** write the five parts yourself in the same shape as the files. Part 2 matters most: decide how a face, a body, and an animal look in this style, in words an image tool can follow.
+- **Styles that are media, not schools** (watercolor, gouache, crayon, ink and wash, oil) have no single correct character design. Their files give this skill's default and one or two variants; offer the variants when the default does not fit the story.
 
 Then make two things, in this order:
 
 1. **A style sheet ✋:** one image on plain white with the main character's head in several expressions, one full figure, a few texture or tone swatches, and one small background sample. No scene. The user approves it, and it is sent **with every picture, for style only**.
 2. **A style check** after the first pictures: compare them with the sheet and the five parts at phone size, and redo what fails before drawing more. Report the result to the user.
 
-Starting points for part 1:
+The style files:
 
-| Style | Style block | Watch for |
+| Style | Full definition | Watch for |
 | :--- | :--- | :--- |
-| Watercolor | Transparent watercolor on rough paper, soft wet edges, light pencil lines, airy light | Pale pages; keep one strong dark on each |
-| Gouache storybook | Opaque matte gouache, visible dry brush, simplified shapes, warm even light | Few problems |
-| Crayon and pencil | Wax crayon and colored pencil on textured paper, wobbly hand-drawn lines, uneven coloring | Faces drift; keep features very simple |
-| Paper cutout | Layered cut paper, crisp edges, visible paper fiber, small soft shadows between layers | Fine expressions; use poses instead |
-| Flat and minimal | Flat shapes without outlines, a limited palette, large empty areas, even light | Pages look alike quickly; vary scale boldly |
-| Clay or 3D toy | Handmade clay figures with soft fingerprints, miniature set, soft studio light, shallow focus | Always the same toy-set camera; vary the angle |
-| Manga | Written out in full in [`styles/manga.md`](./styles/manga.md) | Western cartoon faces; gray paint in place of dot tone |
-| Anime color | Clean thin outlines, two-tone cel shading, saturated color, detailed painted backgrounds, glowing light | Generic faces; give the character distinct features |
-| Western comic | Bold black outlines, flat strong color, hard shadows, dynamic poses | Lettering creeps in; ask for plain surfaces. A comic by nature |
-| Retro print | Mid-century printed illustration, four flat ink colors, slightly misaligned layers, paper grain, geometric shapes | State the exact colors and keep them |
-| Pixel art | Low-resolution pixel art, crisp square pixels, limited palette, no smoothing | Pixel size changes between pages; compare on the sheet |
-| Ink and wash | Loose dip-pen lines, a few transparent washes, much white paper | Faint on phones; keep the lines dark |
-| East Asian brush painting | Ink brush on absorbent paper, few confident strokes, gray washes, mist and large empty space | Invented seals and writing; edit them away |
-| Painterly oil | Oil paint with visible brushwork, rich shadows, warm focused light, soft grain | Dark pages; check brightness at phone size |
+| Watercolor | [`styles/watercolor.md`](./styles/watercolor.md) | Pale pages; keep one strong dark on each |
+| Gouache storybook | [`styles/gouache.md`](./styles/gouache.md) | A new palette on every page; name the colors |
+| Crayon and pencil | [`styles/crayon.md`](./styles/crayon.md) | Faces drift; keep features very simple |
+| Paper cutout | [`styles/paper-cutout.md`](./styles/paper-cutout.md) | Fine expressions; use poses instead |
+| Flat and minimal | [`styles/flat-minimal.md`](./styles/flat-minimal.md) | Pages look alike quickly; vary scale boldly |
+| Clay or 3D toy | [`styles/clay.md`](./styles/clay.md) | Always the same toy-set camera; vary the angle |
+| Manga | [`styles/manga.md`](./styles/manga.md) | Western cartoon faces; gray paint in place of dot tone. A comic by nature |
+| Anime color | [`styles/anime.md`](./styles/anime.md) | Generic faces; give the character distinct features |
+| Western comic | [`styles/western-comic.md`](./styles/western-comic.md) | Lettering creeps in; ask for plain surfaces. A comic by nature |
+| Retro print | [`styles/retro-print.md`](./styles/retro-print.md) | Extra colors; state the exact inks and keep them |
+| Pixel art | [`styles/pixel-art.md`](./styles/pixel-art.md) | Pixel size changes between pages; compare on the sheet |
+| Ink and wash | [`styles/ink-and-wash.md`](./styles/ink-and-wash.md) | Faint on phones; keep the lines dark |
+| East Asian brush painting | [`styles/brush-painting.md`](./styles/brush-painting.md) | Invented seals and writing; edit them away |
+| Painterly oil | [`styles/oil.md`](./styles/oil.md) | Dark pages; check brightness at phone size |
 
 - **In a comic, the script draws the balloons, boxes, and sound effects.** The pictures hold no letters and no panel borders. Each panel is its own picture.
 - **If the user wants a comic look on single captioned pictures**, it can be done, but say first that it will read as an illustration style and not as a comic.
