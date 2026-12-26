@@ -235,6 +235,147 @@ class FontTests(BookCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("the font has no", r.stdout)
 
+STORY = """---
+title: Pip and the Lamp
+author: W. Y.
+language: en
+reader: adult
+form: illustrated story
+tone: slightly sad, slight hope
+---
+
+## Under-story
+- **Question:** Can you keep a light you did not ask for?
+
+# Chapter 1: The Box
+
+She had not meant to keep the lamp. It came in a box.
+
+For a week it sat on the table.
+
+## Pages
+
+### p02 (panel)
+She had not meant to keep the lamp.
+
+> Sees: a box on a kitchen table, lid half open.
+
+### t03 (text)
+It came in a box.
+
+For a week it sat
+on the table.
+
+# Chapter 2: The Dark
+
+The power went out.
+
+## Pages
+
+### p04 (wordless)
+> Sees: the street goes dark, one window at a time.
+
+### p05
+The power went out.
+"""
+
+
+class SyncTests(BookCase):
+    def story(self, text=STORY):
+        path = self.dir / "story.md"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_creates_the_book_from_the_story(self):
+        r = self.run_cli("sync", self.story())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        book = self.book()
+        self.assertEqual((book["title"], book["author"], book["language"]), ("Pip and the Lamp", "W. Y.", "en"))
+        self.assertEqual((book["reader"], book["form"]), ("adult", "illustrated story"))
+        self.assertEqual([p["id"] for p in book["pages"]], ["cover", "p02", "t03", "p04", "p05"])
+        by = {p["id"]: p for p in book["pages"]}
+        self.assertEqual(by["cover"]["layout"], "cover")
+        self.assertEqual(by["p02"]["caption"], "She had not meant to keep the lamp.")
+        self.assertEqual(by["p02"]["sees"], "a box on a kitchen table, lid half open.")
+        self.assertEqual((by["p02"]["chapter"], by["p02"]["layout"], by["p02"]["status"]), (1, "panel", "planned"))
+        self.assertEqual(by["t03"]["caption"], "It came in a box.\n\nFor a week it sat on the table.")
+        self.assertEqual((by["p04"]["layout"], by["p04"]["caption"], by["p04"]["chapter"]), ("wordless", "", 2))
+        self.assertEqual(by["p05"]["layout"], "full")
+        self.assertIn("added: p02, t03, p04, p05", r.stdout)
+
+    def drawn_book(self):
+        self.run_cli("sync", self.story())
+        book = self.book()
+        for p in book["pages"]:
+            if p["layout"] != "text":
+                p.update(status="approved", image=f"art/{p['id']}.png", alt="A picture.", subject="lamp")
+        book["pages"][1]["layout"] = "full"  # the storyboard chose another layout than the story named
+        (self.dir / "book.json").write_text(json.dumps(book), encoding="utf-8")
+
+    def test_changed_words_send_only_that_page_back_for_another_look(self):
+        self.drawn_book()
+        r = self.run_cli("sync", self.story(STORY.replace("The power went out.", "The lights went out.")))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        by = {p["id"]: p for p in self.book()["pages"]}
+        self.assertEqual((by["p05"]["caption"], by["p05"]["status"]), ("The lights went out.", "drawn"))
+        self.assertEqual(by["p05"]["image"], "art/p05.png")
+        self.assertEqual((by["p04"]["status"], by["p04"]["subject"]), ("approved", "lamp"))
+        self.assertEqual(by["cover"]["status"], "approved")
+        self.assertRegex(r.stdout, r"changed: p05 \(was approved")
+        self.assertNotIn("p04", r.stdout.split("changed:")[1].splitlines()[0])
+
+    def test_the_story_names_a_layout_only_when_it_wants_to_set_it(self):
+        self.drawn_book()
+        self.run_cli("sync", self.story(STORY.replace("### p02 (panel)", "### p02")))
+        self.assertEqual(self.book()["pages"][1]["layout"], "full")
+
+    def test_reports_added_and_removed_pages_and_follows_the_story_order(self):
+        self.drawn_book()
+        text = STORY.replace("### p04 (wordless)\n> Sees: the street goes dark, one window at a time.\n\n", "")
+        text = text.replace("### t03 (text)", "### p06\nA new page.\n\n### t03 (text)")
+        r = self.run_cli("sync", self.story(text))
+        self.assertEqual([p["id"] for p in self.book()["pages"]], ["cover", "p02", "p06", "t03", "p05"])
+        self.assertIn("added: p06", r.stdout)
+        self.assertIn("removed: p04", r.stdout)
+
+    def test_dry_run_changes_nothing(self):
+        self.drawn_book()
+        before = (self.dir / "book.json").read_text(encoding="utf-8")
+        r = self.run_cli("sync", self.story(STORY.replace("### p05\nThe power went out.", "### p05\nGone.")), "--dry-run")
+        self.assertIn("changed: p05", r.stdout)
+        self.assertEqual((self.dir / "book.json").read_text(encoding="utf-8"), before)
+
+    def test_nothing_to_do_says_so(self):
+        self.drawn_book()
+        r = self.run_cli("sync", self.story())
+        self.assertIn("no page changed", r.stdout)
+
+    def test_a_short_book_has_no_chapters(self):
+        r = self.run_cli("sync", self.story("---\ntitle: Moon Soup\n---\n\n# Story\n\nSoup.\n\n## Pages\n\n### p02\nSoup.\n"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("chapter", self.book()["pages"][1])
+
+    def test_story_mistakes_are_named(self):
+        r = self.run_cli("sync", self.story(STORY.replace("### p05", "### p02")))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("two pages share the id p02", r.stderr)
+        r = self.run_cli("sync", self.story(STORY.replace("title: Pip and the Lamp\n", "")))
+        self.assertIn("needs a title", r.stderr)
+        r = self.run_cli("sync", self.story(STORY.replace("(panel)", "(poster)")))
+        self.assertIn('unknown layout "poster"', r.stderr)
+
+    def test_synced_book_passes_check_and_builds_a_draft(self):
+        self.drawn_book()
+        book = self.book()
+        for n, p in enumerate(book["pages"]):
+            if p["layout"] != "text":
+                Image.new("RGB", (1080, 1920), (40 + 30 * n, 60, 90)).save(self.dir / f"art-{n}.png")
+                p.update(image=f"art-{n}.png", picture_idea="x", subject=f"s{n}", place="p", shot=["wide", "close"][n % 2],
+                         angle="low")
+        (self.dir / "book.json").write_text(json.dumps(book), encoding="utf-8")
+        r = self.run_cli("build", self.dir / "book.json", "--format", "pdf,html,epub", "-o", self.dir / "out")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

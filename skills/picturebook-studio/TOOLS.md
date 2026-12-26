@@ -41,14 +41,68 @@ If references are ignored, repeat the full character description in each prompt 
 
 ```text
 <book>/
-├── book.json     every page: text, storyboard, current image, status
-├── story.md      the locked story, for long books
+├── story.md      the story: every chapter's full text and its pages. The only place words are edited
+├── book.json     every page: words (copied from story.md), storyboard, current image, status
 ├── sheets/       approved character and setting sheets
 ├── art/          p07-v1.png, p07-v2.png … (never overwrite a version)
 └── out/          finished files
 ```
 
 In a tool without lasting files, give the user `book.json` at the end of every session and ask for it back at the next one.
+
+### `story.md`
+
+```markdown
+---
+title: Pip and the Lamp
+author:
+language: en
+reader: adult
+form: illustrated story
+tone: slightly sad, slight hope
+---
+
+## Under-story
+- **Question:** Can you keep a light you did not ask for?
+- **Want:** … **Need:** … **Cost:** … **Returning image:** …
+
+## Outline
+…
+
+# Chapter 1: The Box
+
+The chapter's full text, in paragraphs.
+
+## Pages
+
+### p02 (panel)
+She had not meant to keep the lamp.
+
+> Sees: a box on a kitchen table, lid half open.
+
+### t03 (text)
+A paragraph of the full text.
+
+The next paragraph.
+
+### p04 (wordless)
+> Sees: the street goes dark, one window at a time.
+```
+
+- **`# Chapter N: Title`** starts a chapter. A book without chapters uses one `# Story` heading. Anything before the first chapter (under-story, outline, notes) is for people and is not copied.
+- **`## Pages`** holds the chapter's pages, each under **`### <id>`**. Ids are yours to choose, must be unique, and must not change once a page is drawn. Use `p…` for picture pages and `t…` for text pages.
+- **A layout in brackets** sets the page's layout. Name it for `text` and `wordless` pages; elsewhere leave it out, so the storyboard can choose between `full`, `panel`, and `spot`.
+- **Lines starting with `>`** say what changes visibly on the page. They are saved as `sees` and never printed.
+- Everything else under a page is its words. A line break is kept on a picture page; on a `text` page a blank line starts a new paragraph.
+- The cover has no words and is not listed. `sync` adds one to a new book.
+
+**Copy the words into `book.json` after every change to the story:**
+
+```bash
+python3 "<SKILL_DIR>/scripts/build_book.py" sync <book-folder>/story.md [--dry-run]
+```
+
+It creates `book.json` if there is none, follows the story's page order, and lists the pages **added**, **changed**, and **removed**. Storyboard fields and pictures are kept. A changed page that was `approved` goes back to `drawn`, so `build` refuses it until someone has looked at it again. Never edit `caption` in `book.json` by hand, because the next `sync` overwrites it.
 
 ### `book.json`
 

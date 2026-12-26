@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check, preview, and build a phone picture book from book.json. Works offline.
 
+  build_book.py sync story.md [book.json] [--dry-run]  copy the story's words into book.json, list changed pages
   build_book.py check book.json                     find look-alike pages and captions that do not fit
   build_book.py sheet book.json -o sheet.png        all drawn pages side by side, with captions
   build_book.py sheet --images a.png b.png -o s.png the same for loose images (e.g. a finished book)
@@ -143,6 +144,120 @@ def load(path):
             raise BookError(f"two pages share the id {page['id']}")
         seen.add(page["id"])
     return book
+
+
+# ---------- story file ----------
+
+def read_story(path):
+    """Parse story.md (format in TOOLS.md) into (header, chapters). Each chapter is a dict with
+    name, number, full text, and pages; each page has id, layout (or None), caption, and sees."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as e:
+        raise BookError(f"cannot read {path}: {e}")
+    head = re.match(r"\s*---\r?\n(.*?)\r?\n---\r?\n", text, re.S)
+    header = dict(re.findall(r"^([A-Za-z_]+):[ \t]*(.*?)[ \t]*$", head.group(1), re.M)) if head else {}
+    if not header.get("title"):
+        raise BookError(f"{Path(path).name} needs a title in its header (--- title: … ---)")
+    chapters, chapter, page, in_pages, seen = [], None, None, False, set()
+    for line in text[head.end():].splitlines():
+        line = line.rstrip()
+        if line.startswith("# "):
+            name = line[2:].strip()
+            num = re.match(r"chapter\s+(\d+)", name, re.I)
+            chapter = {"name": name, "number": int(num.group(1)) if num else None if name.lower() == "story" else name,
+                       "full": [], "pages": []}
+            chapters.append(chapter)
+            page, in_pages = None, False
+        elif chapter is None:
+            continue  # notes before the first chapter: under-story, outline
+        elif line.startswith("## "):
+            page, in_pages = None, line[3:].strip().lower() == "pages"
+        elif in_pages and line.startswith("### "):
+            m = re.match(r"(\S+)(?:\s+\((\w+)\))?\s*$", line[4:].strip())
+            if not m:
+                raise BookError(f'cannot read the page heading "{line}": write "### p07" or "### p07 (panel)"')
+            pid, layout = m.groups()
+            if pid in seen:
+                raise BookError(f"two pages share the id {pid}")
+            if layout and layout not in LAYOUTS:
+                raise BookError(f'{pid}: unknown layout "{layout}" (use {", ".join(LAYOUTS)})')
+            if layout == "cover":
+                raise BookError(f"{pid}: a cover has no words, so it is not listed in the story")
+            seen.add(pid)
+            page = {"id": pid, "layout": layout, "lines": [], "sees": []}
+            chapter["pages"].append(page)
+        elif page is not None:
+            if line.startswith(">"):
+                page["sees"].append(re.sub(r"^\**sees:?\**:?\s*", "", line[1:].strip(), flags=re.I))
+            else:
+                page["lines"].append(line)
+        elif not in_pages:
+            chapter["full"].append(line)
+    for chapter in chapters:
+        chapter["full"] = "\n".join(chapter["full"]).strip()
+        for page in chapter["pages"]:
+            blocks = [b.strip() for b in re.split(r"\n\s*\n", "\n".join(page.pop("lines")).strip()) if b.strip()]
+            if page["layout"] == "text":  # paragraphs; a line break inside one is only how the file is wrapped
+                page["caption"] = "\n\n".join(" ".join(b.split()) for b in blocks)
+            else:
+                page["caption"] = "\n".join("\n".join(l.strip() for l in b.splitlines()) for b in blocks)
+            page["sees"] = " ".join(s for s in page["sees"] if s)
+    return header, chapters
+
+
+def sync_story(header, chapters, book):
+    """Bring book (a dict, changed in place) in line with the story. Returns the report lines."""
+    for key in ("title", "author", "language", "reader", "form", "tone"):
+        if header.get(key):
+            book[key] = header[key]
+    old = book.get("pages") or [{"id": "cover", "layout": "cover", "status": "planned"}]
+    for n, p in enumerate(old, 1):
+        p.setdefault("id", f"p{n:02d}")
+    by_id = {p["id"]: p for p in old}
+    story_ids = [p["id"] for c in chapters for p in c["pages"]]
+    clash = [i for i in story_ids if by_id.get(i, {}).get("layout") == "cover"]
+    if clash:
+        raise BookError(f"{clash[0]} is a cover in book.json, so the story cannot use that id for a page")
+    first = next((i for i, p in enumerate(old) if p.get("layout") != "cover"), len(old))
+    pages = [p for p in old[:first]]  # covers at the front stay there
+    added, changed, same = [], [], lambda a, b: " ".join((a or "").split()) == " ".join((b or "").split())
+    for chapter in chapters:
+        for sp in chapter["pages"]:
+            page = by_id.get(sp["id"])
+            if page is None:
+                page = {"id": sp["id"], "layout": sp["layout"] or "full", "status": "planned"}
+                added.append(sp["id"])
+            else:
+                if not same(page.get("caption"), sp["caption"]):
+                    was = page.get("status")
+                    if was == "approved":
+                        page["status"] = "drawn"
+                    changed.append(f"{sp['id']} (was approved, now needs another look)" if was == "approved" else sp["id"])
+                if sp["layout"]:
+                    page["layout"] = sp["layout"]
+            page["caption"] = sp["caption"]
+            if chapter["number"] is None:
+                page.pop("chapter", None)
+            else:
+                page["chapter"] = chapter["number"]
+            if sp["sees"]:
+                page["sees"] = sp["sees"]
+            if page["layout"] == "text":
+                page.pop("status", None)
+            pages.append(page)
+    pages += [p for p in old[first:] if p.get("layout") == "cover"]  # a back cover stays last
+    removed = [p["id"] for p in old if p.get("layout") != "cover" and p["id"] not in story_ids]
+    kept = [p["id"] for p in old if p["id"] in story_ids]
+    moved = kept != [i for i in story_ids if i in by_id]
+    book["pages"] = pages
+    report = [f"{label}: {', '.join(ids)}" for label, ids in (("added", added), ("changed", changed), ("removed", removed)) if ids]
+    if moved:
+        report.append("the page order changed: run check again, since neighbouring pictures are compared")
+    for chapter in chapters:
+        if not chapter["pages"]:
+            report.append(f'"{chapter["name"]}" has no pages yet')
+    return report or ["no page changed"]
 
 
 # ---------- typesetting ----------
@@ -573,6 +688,27 @@ def cmd_check(args):
     return 1 if problems else 0
 
 
+def cmd_sync(args):
+    story = Path(args.story)
+    target = Path(args.book) if args.book else story.with_name("book.json")
+    header, chapters = read_story(story)
+    book = {}
+    if target.is_file():
+        try:
+            book = json.loads(target.read_text(encoding="utf-8"))
+        except ValueError as e:
+            raise BookError(f"cannot read {target}: {e}")
+    report = sync_story(header, chapters, book)
+    for line in report:
+        print("-", line)
+    words = sum(len(p["caption"].split()) for c in chapters for p in c["pages"])
+    print(f"{len(book['pages'])} pages in {len(chapters)} chapter(s), {words} words on pages"
+          + (" (dry run, nothing written)" if args.dry_run else f", written to {target}"))
+    if not args.dry_run:
+        target.write_text(json.dumps(book, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
 def save_sheet(items, out, columns):
     cell, gap, label = 240, 12, 22
     per = columns * 5
@@ -666,6 +802,11 @@ def main():
     s.add_argument("--columns", type=int, default=5)
     s.add_argument("-o", "--out", default="sheet.png")
     s.set_defaults(run=cmd_sheet)
+    y = sub.add_parser("sync", help="copy the words from story.md into book.json and list what changed")
+    y.add_argument("story")
+    y.add_argument("book", nargs="?", help="default: book.json beside the story")
+    y.add_argument("--dry-run", action="store_true", help="report only, write nothing")
+    y.set_defaults(run=cmd_sync)
     b = sub.add_parser("build")
     b.add_argument("book")
     b.add_argument("--format", default="pdf")
