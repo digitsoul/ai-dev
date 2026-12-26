@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check, preview, and build a phone picture book from book.json. Works offline.
 
-  build_book.py sync story.md [book.json] [--dry-run]  copy the story's words into book.json, list changed pages
+  build_book.py sync story.md [book.json] [--dry-run] [--remove]  copy the story's words into book.json, list changes
   build_book.py check book.json                     find look-alike pages and captions that do not fit
   build_book.py sheet book.json -o sheet.png        all drawn pages side by side, with captions
   build_book.py sheet --images a.png b.png -o s.png the same for loose images (e.g. a finished book)
@@ -53,9 +53,10 @@ FONT_DIRS = ["/usr/share/fonts", "/usr/local/share/fonts", "~/.fonts", "~/.local
 FONT_ORDER = ("notoserifcjk", "sourcehanserif", "notosanscjk", "sourcehansans", "songti", "pingfang", "hiragino",
               "yumin", "yugoth", "msyh", "malgun", "simsun", "wqy", "wenquanyi", "notoserif", "notosans",
               "dejavuserif", "dejavusans")
+FONT_LATIN = ("sourceserif", "notoserif", "dejavuserif", "liberationserif", "notosans", "dejavusans")
 FONT_LAST = ("unifont", "emoji", "symbol", "mono", "bold", "italic", "oblique", "light", "black", "thin")
 FACE_HINTS = {"zh-tw": ("TC", "Hant"), "zh-hk": ("HK", "TC"), "zh-hant": ("TC", "Hant"), "zh": ("SC", "CN", "Hans"),
-              "ja": ("JP", "Japan"), "ko": ("KR", "Korea")}
+              "ja": ("JP", "Japan"), "ko": ("KR", "Korea")}  # words in a face's family name, or after "CJK" in its file name
 EMBED_LIMIT = 3_000_000  # a larger font is named in HTML and EPUB instead of being embedded
 
 
@@ -63,7 +64,23 @@ class BookError(Exception):
     pass
 
 
+def check_shape(book):
+    """Refuse a book.json whose parts have the wrong type, with a message instead of a traceback."""
+    if not isinstance(book.get("style", {}), dict):
+        raise BookError("style must be an object")
+    for n, page in enumerate(book.get("pages") or [], 1):
+        if not isinstance(page, dict):
+            raise BookError(f"page {n} must be an object with an id, a layout and a caption")
+        for key in ("id", "layout", "caption", "image", "status"):
+            if page.get(key) is not None and not isinstance(page[key], str):
+                raise BookError(f"page {n}: {key} must be text")
+
+
 # ---------- fonts ----------
+
+def is_cjk(ch):
+    return unicodedata.east_asian_width(ch) in "WF"
+
 
 def lacking(font, chars):
     """The characters this PIL font cannot draw."""
@@ -78,35 +95,46 @@ def lacking(font, chars):
     return bad
 
 
-def font_files():
+def font_files(cjk):
+    """Installed font files with their rank, best first. Fonts for Chinese, Japanese and Korean lead only when
+    the book needs them, so a stray symbol in an English book does not put the whole book in such a font."""
     dirs = os.environ.get("PICTUREBOOK_FONT_DIRS")
     dirs = dirs.split(os.pathsep) if dirs is not None else FONT_DIRS
     files = [f for d in dirs if d for f in Path(d).expanduser().rglob("*") if f.suffix.lower() in (".ttf", ".otf", ".ttc")]
     key = lambda f: re.sub(r"[^a-z]", "", f.name.lower())
-    rank = lambda f: (any(w in key(f) for w in FONT_LAST),
-                      next((i for i, w in enumerate(FONT_ORDER) if w in key(f)), len(FONT_ORDER)), f.name)
-    return sorted(files, key=rank)
+    order = FONT_ORDER if cjk else FONT_LATIN
+
+    def rank(f):
+        k = key(f)
+        wrong_kind = not cjk and ("cjk" in k or any(w in k for w in FONT_ORDER[:-4]))
+        return (any(w in k for w in FONT_LAST) or wrong_kind, next((i for i, w in enumerate(order) if w in k), len(order)))
+    return sorted(((rank(f), f) for f in files), key=lambda rf: (rf[0], rf[1].name))
 
 
 def find_font(chars, language):
     """(path, face index, family) of the best installed font that can draw every character, or None."""
     lang = (language or "").lower().replace("_", "-")
     hints = next((v for k, v in FACE_HINTS.items() if lang.startswith(k)), ())
+    suits = lambda path, family: any(h in family for h in hints) or any(
+        re.search(rf"cjk[-_ ]?{h.lower()}(?![a-z])", path.name.lower()) for h in hints)
     sample = chars[::max(1, len(chars) // 40)]
-    for path in font_files():
-        faces = []
+    faces, best = [], None
+    for rank, path in font_files(any(is_cjk(c) for c in chars)):
+        if faces and rank != best:
+            break  # only fonts of the same rank compete on the language hint
         for index in range(16 if path.suffix.lower() == ".ttc" else 1):
             try:
                 face = ImageFont.truetype(str(path), 40, index=index)
+                family, style = (face.getname()[0] or path.stem), (face.getname()[1] or "")
+                if any(w in (family + style).lower() for w in FONT_LAST) or lacking(face, sample) or lacking(face, chars):
+                    continue
             except OSError:
                 break
-            family, style = face.getname()
-            if any(w in (family + style).lower() for w in FONT_LAST) or lacking(face, sample) or lacking(face, chars):
+            except Exception:  # a damaged font must not stop the search
                 continue
             faces.append((path, index, family))
-        if faces:
-            return next((f for f in faces if any(h in f[2] for h in hints)), faces[0])
-    return None
+            best = rank
+    return next((f for f in faces if suits(f[0], f[2])), faces[0] if faces else None)
 
 
 # ---------- book file ----------
@@ -117,9 +145,13 @@ def load(path):
         book = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         raise BookError(f"cannot read {path}: {e}")
-    if not book.get("title") or not isinstance(book.get("pages"), list) or not book["pages"]:
+    if not isinstance(book, dict) or not book.get("title") or not isinstance(book.get("pages"), list) or not book["pages"]:
         raise BookError("book.json needs a title and a non-empty list of pages")
+    check_shape(book)
     style = {"caption_size": 18, "paper": "#f7f1e3", "ink": DARK, **book.get("style", {})}
+    for key in ("paper", "ink"):
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(style[key])):
+            raise BookError(f'style.{key} must be a colour like "#f7f1e3"')
     if style["caption_size"] < MIN_CAPTION:
         raise BookError(f"caption_size {style['caption_size']} is too small for a phone (minimum {MIN_CAPTION})")
     font = path.parent / style["font"] if style.get("font") else DEFAULT_FONT
@@ -127,12 +159,12 @@ def load(path):
         raise BookError(f"font not found: {font}")
     book.update(style=style, _dir=path.parent, _font=font, _face=0, _family=None)
     if not style.get("font"):  # the bundled font: look for an installed one if it lacks this language
-        text = "".join(str(p.get("caption") or "") for p in book["pages"] if isinstance(p, dict))
+        text = "".join(p.get("caption") or "" for p in book["pages"])
         need = lacking(ImageFont.truetype(str(font), 40), sorted(set(text)))
         found = need and find_font(need + sorted(set(text) - set(need)), book.get("language"))
         if found:
             book["_font"], book["_face"], book["_family"] = found
-            print(f"Font: {found[2]} (installed), because the bundled font lacks this language")
+            print(f"Font: {found[2]} (installed), because the bundled font lacks characters this book uses")
         elif need:
             book["_no_font"] = True
     book["_measure"] = ImageFont.truetype(str(book["_font"]), style["caption_size"] * 10, index=book["_face"])
@@ -153,14 +185,15 @@ def read_story(path):
     """Parse story.md (format in TOOLS.md) into (header, chapters). Each chapter is a dict with
     name, number, full text, and pages; each page has id, layout (or None), caption, and sees."""
     try:
-        text = Path(path).read_text(encoding="utf-8")
-    except OSError as e:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except (OSError, ValueError) as e:
         raise BookError(f"cannot read {path}: {e}")
     head = re.match(r"\s*---\r?\n(.*?)\r?\n---\r?\n", text, re.S)
     header = dict(re.findall(r"^([A-Za-z_]+):[ \t]*(.*?)[ \t]*$", head.group(1), re.M)) if head else {}
+    header = {k: v[1:-1] if len(v) > 1 and v[0] == v[-1] and v[0] in "\"'" else v for k, v in header.items()}
     if not header.get("title"):
         raise BookError(f"{Path(path).name} needs a title in its header (--- title: … ---)")
-    chapters, chapter, page, in_pages, seen = [], None, None, False, set()
+    chapters, chapter, page, in_pages, in_full, seen = [], None, None, False, False, set()
     for line in text[head.end():].splitlines():
         line = line.rstrip()
         if line.startswith("# "):
@@ -169,11 +202,11 @@ def read_story(path):
             chapter = {"name": name, "number": int(num.group(1)) if num else None if name.lower() == "story" else name,
                        "full": [], "pages": []}
             chapters.append(chapter)
-            page, in_pages = None, False
+            page, in_pages, in_full = None, False, True
         elif chapter is None:
             continue  # notes before the first chapter: under-story, outline
         elif line.startswith("## "):
-            page, in_pages = None, line[3:].strip().lower() == "pages"
+            page, in_pages, in_full = None, line[3:].strip().lower() == "pages", False
         elif in_pages and line.startswith("### "):
             m = re.match(r"(\S+)(?:\s+\((\w+)\))?\s*$", line[4:].strip())
             if not m:
@@ -193,7 +226,9 @@ def read_story(path):
                 page["sees"].append(re.sub(r"^\**sees:?\**:?\s*", "", line[1:].strip(), flags=re.I))
             else:
                 page["lines"].append(line)
-        elif not in_pages:
+        elif line.startswith("### ") and re.match(r"[pt]\d+\b", line[4:].strip()):
+            raise BookError(f'"{line}" is outside a "## Pages" section, so it would not become a page')
+        elif in_full:
             chapter["full"].append(line)
     for chapter in chapters:
         chapter["full"] = "\n".join(chapter["full"]).strip()
@@ -207,22 +242,35 @@ def read_story(path):
     return header, chapters
 
 
-def sync_story(header, chapters, book):
+def sync_story(header, chapters, book, remove=False):
     """Bring book (a dict, changed in place) in line with the story. Returns the report lines."""
+    if not isinstance(book, dict) or not isinstance(book.get("pages", []), list):
+        raise BookError("book.json must be an object with a list of pages")
+    check_shape(book)
     for key in ("title", "author", "language", "reader", "form", "tone"):
         if header.get(key):
             book[key] = header[key]
     old = book.get("pages") or [{"id": "cover", "layout": "cover", "status": "planned"}]
     for n, p in enumerate(old, 1):
         p.setdefault("id", f"p{n:02d}")
+        p.setdefault("layout", "full")
     by_id = {p["id"]: p for p in old}
+    if len(by_id) != len(old):
+        twice = next(p["id"] for i, p in enumerate(old) if p["id"] in {q["id"] for q in old[:i]})
+        raise BookError(f"two pages in book.json share the id {twice}")
     story_ids = [p["id"] for c in chapters for p in c["pages"]]
     clash = [i for i in story_ids if by_id.get(i, {}).get("layout") == "cover"]
     if clash:
         raise BookError(f"{clash[0]} is a cover in book.json, so the story cannot use that id for a page")
     first = next((i for i, p in enumerate(old) if p.get("layout") != "cover"), len(old))
     pages = [p for p in old[:first]]  # covers at the front stay there
-    added, changed, same = [], [], lambda a, b: " ".join((a or "").split()) == " ".join((b or "").split())
+    lost = [p["id"] for p in old if p["layout"] != "cover" and p["id"] not in story_ids and p.get("image")]
+    if lost and not remove:
+        why = "the story has no pages (is a \"# Chapter\" or \"## Pages\" heading missing?)" if not story_ids else \
+            "they are no longer in the story (a renamed id counts as a new page)"
+        raise BookError(f"this would remove pages that have pictures: {', '.join(lost)}; {why}. "
+                        "Nothing was written. Run sync again with --remove if that is intended")
+    added, changed = [], []
     for chapter in chapters:
         for sp in chapter["pages"]:
             page = by_id.get(sp["id"])
@@ -230,7 +278,7 @@ def sync_story(header, chapters, book):
                 page = {"id": sp["id"], "layout": sp["layout"] or "full", "status": "planned"}
                 added.append(sp["id"])
             else:
-                if not same(page.get("caption"), sp["caption"]):
+                if (page.get("caption") or "").strip() != sp["caption"] or (sp["layout"] and sp["layout"] != page["layout"]):
                     was = page.get("status")
                     if was == "approved":
                         page["status"] = "drawn"
@@ -298,10 +346,6 @@ def form_problems(book):
 
 
 # ---------- typesetting ----------
-
-def is_cjk(ch):
-    return unicodedata.east_asian_width(ch) in "WF"
-
 
 def tokens(text):
     """Words for spaced scripts, single characters for CJK, closing marks kept with what they close."""
@@ -621,7 +665,10 @@ def web_font(book, notes):
     path = book["_font"]
     if path.suffix.lower() != ".ttc" and path.stat().st_size <= EMBED_LIMIT:
         return path.read_bytes(), "Caption,serif"
-    family = book["_family"] or ImageFont.truetype(str(path), 40, index=book["_face"]).getname()[0]
+    family = book["_family"] or ImageFont.truetype(str(path), 40, index=book["_face"]).getname()[0] or ""
+    family = re.sub(r"[^\w .-]", "", family).strip()  # the name goes into CSS
+    if not family:
+        return None, "serif"
     notes.append(f"the font {family} is too large to put inside HTML or EPUB, so those use the reader's own font "
                  "for this language; line widths may differ slightly")
     return None, f'"{family}",serif'
@@ -730,12 +777,12 @@ def cmd_sync(args):
     target = Path(args.book) if args.book else story.with_name("book.json")
     header, chapters = read_story(story)
     book = {}
-    if target.is_file():
+    if target.exists():
         try:
             book = json.loads(target.read_text(encoding="utf-8"))
-        except ValueError as e:
+        except (OSError, ValueError) as e:
             raise BookError(f"cannot read {target}: {e}")
-    report = sync_story(header, chapters, book)
+    report = sync_story(header, chapters, book, args.remove)
     problems = coverage_problems(chapters) if illustrated(header.get("form")) else []
     for line in report + problems:
         print("-", line)
@@ -743,7 +790,10 @@ def cmd_sync(args):
     print(f"{len(book['pages'])} pages in {len(chapters)} chapter(s), {words} words or characters on pages"
           + (" (dry run, nothing written)" if args.dry_run else f", written to {target}"))
     if not args.dry_run:
-        target.write_text(json.dumps(book, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        try:
+            target.write_text(json.dumps(book, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except OSError as e:
+            raise BookError(f"cannot write {target}: {e}")
     if problems:
         print(f"{len(problems)} place(s) where the pages and the full text differ: fix story.md and sync again")
     return 1 if problems else 0
@@ -846,6 +896,7 @@ def main():
     y.add_argument("story")
     y.add_argument("book", nargs="?", help="default: book.json beside the story")
     y.add_argument("--dry-run", action="store_true", help="report only, write nothing")
+    y.add_argument("--remove", action="store_true", help="allow removing pages that already have pictures")
     y.set_defaults(run=cmd_sync)
     b = sub.add_parser("build")
     b.add_argument("book")

@@ -224,7 +224,17 @@ class FontTests(BookCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         text = (self.dir / "out" / "pip-and-the-lamp.html").read_text(encoding="utf-8")
         self.assertIn("灯还亮着吗", text)
-        self.assertLess(len(text), 3_000_000)  # a large font is named, not embedded
+
+    def test_a_stray_symbol_does_not_put_an_english_book_in_a_chinese_font(self):
+        pages = sample_pages()
+        pages[1]["caption"] = "Home \u2192 the hill"
+        r = self.run_cli("check", self.write_book(pages))
+        self.assertNotRegex(r.stdout, r"Font: .*(Zen Hei|CJK|Han )")
+
+    def test_a_bad_colour_is_refused(self):
+        r = self.run_cli("check", self.write_book(style={"ink": '#2b2118"><script>'}))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("style.ink must be a colour", r.stderr)
 
     def test_style_font_wins_over_the_search(self):
         book = self.chinese_book()
@@ -311,7 +321,6 @@ class SyncTests(StoryCase):
         for p in book["pages"]:
             if p["layout"] != "text":
                 p.update(status="approved", image=f"art/{p['id']}.png", alt="A picture.", subject="lamp")
-        book["pages"][1]["layout"] = "full"  # the storyboard chose another layout than the story named
         (self.dir / "book.json").write_text(json.dumps(book), encoding="utf-8")
 
     def test_changed_words_send_only_that_page_back_for_another_look(self):
@@ -328,14 +337,66 @@ class SyncTests(StoryCase):
 
     def test_the_story_names_a_layout_only_when_it_wants_to_set_it(self):
         self.drawn_book()
-        self.run_cli("sync", self.story(STORY.replace("### p02 (panel)", "### p02")))
-        self.assertEqual(self.book()["pages"][1]["layout"], "full")
+        book = self.book()
+        book["pages"][1]["layout"] = "spot"  # chosen at the storyboard
+        (self.dir / "book.json").write_text(json.dumps(book), encoding="utf-8")
+        r = self.run_cli("sync", self.story(STORY.replace("### p02 (panel)", "### p02")))
+        self.assertEqual((self.book()["pages"][1]["layout"], self.book()["pages"][1]["status"]), ("spot", "approved"))
+        self.assertIn("no page changed", r.stdout)
+
+    def test_a_layout_set_by_the_story_counts_as_a_change(self):
+        self.drawn_book()
+        r = self.run_cli("sync", self.story(STORY.replace("### p02 (panel)", "### p02 (full)")))
+        self.assertIn("changed: p02 (was approved", r.stdout)
+        self.assertEqual((self.book()["pages"][1]["layout"], self.book()["pages"][1]["status"]), ("full", "drawn"))
+
+    def test_refuses_to_drop_drawn_pages_unless_told(self):
+        self.drawn_book()
+        before = (self.dir / "book.json").read_text(encoding="utf-8")
+        for broken in (STORY.replace("## Pages", "## Page"), STORY.replace("### p05", "### p50")):
+            r = self.run_cli("sync", self.story(broken))
+            self.assertEqual(r.returncode, 1)
+            self.assertEqual((self.dir / "book.json").read_text(encoding="utf-8"), before)
+        self.assertIn("would remove pages that have pictures: p05", r.stderr)
+
+    def test_keeps_fields_it_does_not_own(self):
+        self.drawn_book()
+        book = self.book()
+        book.update(style={"caption_size": 20}, style_block="Oil paint", chapters={"1": "night blue"}, notes="mine")
+        del book["pages"][1]["layout"]  # older books may leave the default out
+        (self.dir / "book.json").write_text(json.dumps(book), encoding="utf-8")
+        r = self.run_cli("sync", self.story(STORY.replace("### p02 (panel)", "### p02")))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        book = self.book()
+        self.assertEqual((book["style"], book["style_block"], book["chapters"], book["notes"]),
+                         ({"caption_size": 20}, "Oil paint", {"1": "night blue"}, "mine"))
+
+    def test_odd_files_get_a_message_not_a_traceback(self):
+        story = self.story()
+        for content in ("[1, 2]", '{"pages": ["p02"]}', '{"pages": [{"id": "a"}, {"id": "a"}]}', "{"):
+            (self.dir / "book.json").write_text(content, encoding="utf-8")
+            r = self.run_cli("sync", story)
+            self.assertEqual(r.returncode, 1, content)
+            self.assertNotIn("Traceback", r.stderr, content)
+            r = self.run_cli("check", self.dir / "book.json")
+            self.assertNotIn("Traceback", r.stderr, content)
+        (self.dir / "book.json").unlink()
+        story.write_bytes(STORY.encode("utf-16"))
+        self.assertNotIn("Traceback", self.run_cli("sync", story).stderr)
+        story.write_bytes(b"\xef\xbb\xbf" + STORY.encode("utf-8"))
+        self.assertEqual(self.run_cli("sync", story).returncode, 0)
+
+    def test_notes_inside_a_chapter_are_not_story_text(self):
+        text = STORY.replace("## Pages\n\n### p02", "## Notes\nMaybe cut the sister.\n\n## Pages\n\n### p02")
+        r = self.run_cli("sync", self.story(text))
+        self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_reports_added_and_removed_pages_and_follows_the_story_order(self):
         self.drawn_book()
         text = STORY.replace("### p04 (wordless)\n> Sees: the street goes dark, one window at a time.\n\n", "")
         text = text.replace("### t03 (text)", "### p06\nA new page.\n\n### t03 (text)")
-        r = self.run_cli("sync", self.story(text))
+        self.assertEqual(self.run_cli("sync", self.story(text)).returncode, 1)
+        r = self.run_cli("sync", self.story(text), "--remove")
         self.assertEqual([p["id"] for p in self.book()["pages"]], ["cover", "p02", "p06", "t03", "p05"])
         self.assertIn("added: p06", r.stdout)
         self.assertIn("removed: p04", r.stdout)

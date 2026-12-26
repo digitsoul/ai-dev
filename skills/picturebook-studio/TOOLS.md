@@ -89,7 +89,8 @@ The next paragraph.
 > Sees: the street goes dark, one window at a time.
 ```
 
-- **`# Chapter N: Title`** starts a chapter. A book without chapters uses one `# Story` heading. Anything before the first chapter (under-story, outline, notes) is for people and is not copied.
+- **`# Chapter N: Title`** starts a chapter. A book without chapters uses one `# Story` heading. Every line that starts with `# ` is read as a chapter, so use that only for chapters.
+- **The full text** is everything between the chapter heading and its first `## ` heading. Anything before the first chapter (under-story, outline) and any other `## ` section inside a chapter, such as `## Notes`, is for people and is not copied.
 - **`## Pages`** holds the chapter's pages, each under **`### <id>`**. Ids are yours to choose, must be unique, and must not change once a page is drawn. Use `p…` for picture pages and `t…` for text pages.
 - **A layout in brackets** sets the page's layout. Name it for `text` and `wordless` pages; elsewhere leave it out, so the storyboard can choose between `full`, `panel`, and `spot`.
 - **Lines starting with `>`** say what changes visibly on the page. They are saved as `sees` and never printed.
@@ -102,7 +103,9 @@ The next paragraph.
 python3 "<SKILL_DIR>/scripts/build_book.py" sync <book-folder>/story.md [--dry-run]
 ```
 
-It creates `book.json` if there is none, follows the story's page order, and lists the pages **added**, **changed**, and **removed**. Storyboard fields and pictures are kept. A changed page that was `approved` goes back to `drawn`, so `build` refuses it until someone has looked at it again. Never edit `caption` in `book.json` by hand, because the next `sync` overwrites it.
+It creates `book.json` if there is none, follows the story's page order, and lists the pages **added**, **changed**, and **removed**. Storyboard fields and pictures of the pages that stay are kept. A page whose words changed, or whose layout the story changed, goes from `approved` back to `drawn`, so `build` refuses it until someone has looked at it again.
+
+`sync` **refuses to remove a page that already has a picture**, and writes nothing. That happens when a page was cut, when its id was renamed, or when a heading slip hides the pages. Check the story first; if the removal is intended, tell the user which pictures go and run it again with `--remove`. Never edit `caption` in `book.json` by hand, because the next `sync` overwrites it.
 
 For an **illustrated story**, `sync` also compares each chapter's pages with its full text and reports any words the pages leave out, add, or reorder. `check` reports two text pages in a row, since that form needs a picture at least every second page. A **picture book** may shorten the full text, and `check` questions any text-only page in it.
 
@@ -161,7 +164,7 @@ Never ask the user for a font file. The script chooses the font:
 2. Otherwise the best installed font that does, such as one for Chinese, Japanese, or Korean. The script prints the font it picked.
 3. If `check` reports `no installed font has …`, download a free font for that language (Noto Serif or Noto Sans, both under the SIL Open Font License) into `<book>/fonts/` and set `style.font` to it. Without network access, tell the user which font to install.
 
-A font over 3 MB is not placed inside HTML or EPUB files. Those then use the reader's own font for the language, and line widths may differ slightly. PDF always carries the text as set.
+A font over 3 MB, or a font collection file (`.ttc`), is not placed inside HTML or EPUB files. Those then use the reader's own font for the language, and line widths may differ slightly. PDF always carries the text as set.
 
 **Not supported:** print files, facing pages, several comic panels with speech balloons, and writing that runs right to left or whose letters join or stack (Arabic, Hebrew, Hindi, Thai, and similar). Say so early.
 
