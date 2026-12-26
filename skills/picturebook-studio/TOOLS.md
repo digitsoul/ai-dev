@@ -78,7 +78,8 @@ In a tool without lasting files, give the user `book.json` at the end of every s
 - `caption`: the words on the page. `\n` forces a line break. On a `text` page, a blank line (`\n\n`) starts a new paragraph.
 - A `text` page needs only `id`, `layout`, `caption`, and `chapter`: it has no picture to draw, describe, or approve.
 - `returns`: only on planned returns, see [`PICTURES.md`](./PICTURES.md).
-- `style.font`: optional path to a `.ttf`, relative to `book.json`. The bundled Source Serif Pro has no Chinese, Japanese, or Korean, so those books need a font the user may embed.
+- `style.font`: optional path to a font file, relative to `book.json`. Leave it out unless the user wants a particular font. See [Fonts](#fonts).
+- `language`: the book's language code, such as `en`, `zh`, `zh-TW`, `ja`, or `ko`. It also guides the font choice.
 - `caption_size` is one size for the whole book, at least 16.
 - You may add your own fields, such as `notes`. The script ignores them.
 
@@ -95,6 +96,16 @@ Needs Python with Pillow. With `reportlab` installed, PDF captions stay sharp an
 | PDF | Sharing, opens almost anywhere | Picture descriptions (`alt`) are not included |
 | HTML | One scrolling file with everything inside and no scripts | Some phones only preview attached HTML files |
 | EPUB | Apple Books, Google Play Books | Kindle is unreliable, so do not promise it |
+
+### Fonts
+
+Never ask the user for a font file. The script chooses the font:
+
+1. The bundled Source Serif Pro, when it has every character in the book.
+2. Otherwise the best installed font that does, such as one for Chinese, Japanese, or Korean. The script prints the font it picked.
+3. If `check` reports `no installed font has …`, download a free font for that language (Noto Serif or Noto Sans, both under the SIL Open Font License) into `<book>/fonts/` and set `style.font` to it. Without network access, tell the user which font to install.
+
+A font over 3 MB is not placed inside HTML or EPUB files. Those then use the reader's own font for the language, and line widths may differ slightly. PDF always carries the text as set.
 
 **Not supported:** print files, facing pages, several comic panels with speech balloons, and writing that runs right to left or whose letters join or stack (Arabic, Hebrew, Hindi, Thai, and similar). Say so early.
 

@@ -3,6 +3,7 @@
     python3 -m unittest discover -s skills/picturebook-studio/tests
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -52,9 +53,9 @@ class BookCase(unittest.TestCase):
         path.write_text(json.dumps(book, ensure_ascii=False), encoding="utf-8")
         return path
 
-    def run_cli(self, *args):
+    def run_cli(self, *args, env=None):
         return subprocess.run([sys.executable, str(SCRIPT), *map(str, args)], capture_output=True, text=True,
-                              cwd=self.dir)
+                              cwd=self.dir, env={**os.environ, **(env or {})})
 
     def book(self):
         return json.loads((self.dir / "book.json").read_text(encoding="utf-8"))
@@ -189,6 +190,50 @@ class TextPageTests(BookCase):
         fits = lambda n: self.run_cli("check", self.write_book([text_page("t01", " ".join(words[:n]))])).returncode == 0
         self.assertTrue(fits(120))
         self.assertFalse(fits(190))
+
+CHINESE = "灯还亮着吗？她在黑暗里等了很久。"
+
+
+class FontTests(BookCase):
+    def chinese_book(self):
+        pages = sample_pages()
+        pages[1]["caption"] = CHINESE
+        pages.insert(2, text_page("t01", CHINESE + "\n\n" + CHINESE * 3))
+        return self.write_book(pages, language="zh")
+
+    def test_bundled_font_is_kept_when_it_covers_the_text(self):
+        r = self.run_cli("check", self.write_book())
+        self.assertNotIn("Font:", r.stdout)
+
+    def test_names_what_to_do_when_no_installed_font_covers_the_text(self):
+        empty = self.dir / "nofonts"
+        empty.mkdir()
+        r = self.run_cli("check", self.chinese_book(), env={"PICTUREBOOK_FONT_DIRS": str(empty)})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no installed font has", r.stdout)
+        self.assertIn("style.font", r.stdout)
+
+    def test_picks_an_installed_font_for_chinese_and_builds(self):
+        book = self.chinese_book()
+        r = self.run_cli("check", book)
+        if "no installed font has" in r.stdout:
+            self.skipTest("this machine has no font for Chinese")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"Font: .+ \(installed\)")
+        r = self.run_cli("build", book, "--format", "pdf,html,epub", "-o", self.dir / "out")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        text = (self.dir / "out" / "pip-and-the-lamp.html").read_text(encoding="utf-8")
+        self.assertIn("灯还亮着吗", text)
+        self.assertLess(len(text), 3_000_000)  # a large font is named, not embedded
+
+    def test_style_font_wins_over_the_search(self):
+        book = self.chinese_book()
+        data = json.loads(book.read_text(encoding="utf-8"))
+        data["style"] = {"font": str(SCRIPT.parent.parent / "fonts" / "SourceSerifPro-Regular.ttf")}
+        book.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        r = self.run_cli("check", book)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("the font has no", r.stdout)
 
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ import datetime
 import html
 import io
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -44,8 +45,66 @@ CLOSERS = "、。，．！？；：」』）】》〉”’…"
 COMPLEX = [(0x0900, 0x0DFF), (0x0E00, 0x0EFF), (0x1000, 0x109F), (0x1780, 0x17FF)]
 
 
+# Where installed fonts live, and which to prefer when the bundled font lacks the book's characters.
+FONT_DIRS = ["/usr/share/fonts", "/usr/local/share/fonts", "~/.fonts", "~/.local/share/fonts",
+             "/System/Library/Fonts", "/Library/Fonts", "~/Library/Fonts", "C:/Windows/Fonts"]
+FONT_ORDER = ("notoserifcjk", "sourcehanserif", "notosanscjk", "sourcehansans", "songti", "pingfang", "hiragino",
+              "yumin", "yugoth", "msyh", "malgun", "simsun", "wqy", "wenquanyi", "notoserif", "notosans",
+              "dejavuserif", "dejavusans")
+FONT_LAST = ("unifont", "emoji", "symbol", "mono", "bold", "italic", "oblique", "light", "black", "thin")
+FACE_HINTS = {"zh-tw": ("TC", "Hant"), "zh-hk": ("HK", "TC"), "zh-hant": ("TC", "Hant"), "zh": ("SC", "CN", "Hans"),
+              "ja": ("JP", "Japan"), "ko": ("KR", "Korea")}
+EMBED_LIMIT = 3_000_000  # a larger font is named in HTML and EPUB instead of being embedded
+
+
 class BookError(Exception):
     pass
+
+
+# ---------- fonts ----------
+
+def lacking(font, chars):
+    """The characters this PIL font cannot draw."""
+    blank = bytes(font.getmask("\U0010ffff"))
+    bad = []
+    for ch in chars:
+        if ch.isspace() or unicodedata.category(ch) in ("Cf", "Mn"):
+            continue
+        mask = bytes(font.getmask(ch))
+        if not any(mask) or mask == blank:
+            bad.append(ch)
+    return bad
+
+
+def font_files():
+    dirs = os.environ.get("PICTUREBOOK_FONT_DIRS")
+    dirs = dirs.split(os.pathsep) if dirs is not None else FONT_DIRS
+    files = [f for d in dirs if d for f in Path(d).expanduser().rglob("*") if f.suffix.lower() in (".ttf", ".otf", ".ttc")]
+    key = lambda f: re.sub(r"[^a-z]", "", f.name.lower())
+    rank = lambda f: (any(w in key(f) for w in FONT_LAST),
+                      next((i for i, w in enumerate(FONT_ORDER) if w in key(f)), len(FONT_ORDER)), f.name)
+    return sorted(files, key=rank)
+
+
+def find_font(chars, language):
+    """(path, face index, family) of the best installed font that can draw every character, or None."""
+    lang = (language or "").lower().replace("_", "-")
+    hints = next((v for k, v in FACE_HINTS.items() if lang.startswith(k)), ())
+    sample = chars[::max(1, len(chars) // 40)]
+    for path in font_files():
+        faces = []
+        for index in range(16 if path.suffix.lower() == ".ttc" else 1):
+            try:
+                face = ImageFont.truetype(str(path), 40, index=index)
+            except OSError:
+                break
+            family, style = face.getname()
+            if any(w in (family + style).lower() for w in FONT_LAST) or lacking(face, sample) or lacking(face, chars):
+                continue
+            faces.append((path, index, family))
+        if faces:
+            return next((f for f in faces if any(h in f[2] for h in hints)), faces[0])
+    return None
 
 
 # ---------- book file ----------
@@ -64,8 +123,17 @@ def load(path):
     font = path.parent / style["font"] if style.get("font") else DEFAULT_FONT
     if not font.is_file():
         raise BookError(f"font not found: {font}")
-    book.update(style=style, _dir=path.parent, _font=font)
-    book["_measure"] = ImageFont.truetype(str(font), style["caption_size"] * 10)
+    book.update(style=style, _dir=path.parent, _font=font, _face=0, _family=None)
+    if not style.get("font"):  # the bundled font: look for an installed one if it lacks this language
+        text = "".join(str(p.get("caption") or "") for p in book["pages"] if isinstance(p, dict))
+        need = lacking(ImageFont.truetype(str(font), 40), sorted(set(text)))
+        found = need and find_font(need + sorted(set(text) - set(need)), book.get("language"))
+        if found:
+            book["_font"], book["_face"], book["_family"] = found
+            print(f"Font: {found[2]} (installed), because the bundled font lacks this language")
+        elif need:
+            book["_no_font"] = True
+    book["_measure"] = ImageFont.truetype(str(book["_font"]), style["caption_size"] * 10, index=book["_face"])
     seen = set()
     for n, page in enumerate(book["pages"], 1):
         page.setdefault("id", f"p{n:02d}")
@@ -162,16 +230,7 @@ def capacity(book, layout):
 
 
 def missing_glyphs(book, text):
-    font = book["_measure"]
-    blank = bytes(font.getmask("\U0010ffff"))
-    bad = []
-    for ch in sorted(set(text)):
-        if ch.isspace() or unicodedata.category(ch) in ("Cf", "Mn"):
-            continue
-        mask = bytes(font.getmask(ch))
-        if not any(mask) or mask == blank:
-            bad.append(ch)
-    return bad
+    return lacking(book["_measure"], sorted(set(text)))
 
 
 def caption_problem(book, page):
@@ -189,7 +248,10 @@ def caption_problem(book, page):
         return "this script needs letter shaping that this tool does not do"
     bad = missing_glyphs(book, text)
     if bad:
-        return f'the font has no {" ".join(bad)}: set style.font to a .ttf that covers this language'
+        if book.get("_no_font"):
+            return (f'no installed font has {" ".join(bad[:12])}: install a font for this language '
+                    "(such as Noto Serif or Noto Sans for it), or put a font file in the book folder and set style.font")
+        return f'the font has no {" ".join(bad[:12])}: set style.font to a font file that covers this language'
     try:
         n = len(page_lines(book, page))
     except BookError as e:
@@ -338,7 +400,7 @@ def flat(book, composed):
     """Page image with the caption drawn in, for contact sheets and the no-reportlab PDF."""
     bg, lines, top, ink, left = composed
     img = bg.copy()
-    font = ImageFont.truetype(str(book["_font"]), book["style"]["caption_size"] * PX)
+    font = ImageFont.truetype(str(book["_font"]), book["style"]["caption_size"] * PX, index=book["_face"])
     draw = ImageDraw.Draw(img)
     for line, y in zip(lines, baselines(book, lines, top)):
         if line != BLANK:
@@ -360,7 +422,7 @@ def write_pdf(book, pages, out, notes):
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.ttfonts import TTFont
         from reportlab.pdfgen import canvas
-        pdfmetrics.registerFont(TTFont("Caption", str(book["_font"])))
+        pdfmetrics.registerFont(TTFont("Caption", str(book["_font"]), subfontIndex=book["_face"]))
     except Exception as e:  # reportlab missing, or a font type it cannot embed
         notes.append(f"PDF captions are part of the page image, so they cannot be selected ({e})")
         imgs = [flat(book, c) for _, c in pages]
@@ -402,6 +464,17 @@ def caption_html(book, composed, unit):
             f'color:{ink}">{spans}</p>')
 
 
+def web_font(book, notes):
+    """(font bytes or None, CSS family list). A large or collection font is named, not embedded."""
+    path = book["_font"]
+    if path.suffix.lower() != ".ttc" and path.stat().st_size <= EMBED_LIMIT:
+        return path.read_bytes(), "Caption,serif"
+    family = book["_family"] or ImageFont.truetype(str(path), 40, index=book["_face"]).getname()[0]
+    notes.append(f"the font {family} is too large to put inside HTML or EPUB, so those use the reader's own font "
+                 "for this language; line widths may differ slightly")
+    return None, f'"{family}",serif'
+
+
 CSS = ("p{position:absolute;left:0;width:100%;margin:0;text-align:center}"
        "p span{display:block;white-space:nowrap}")
 
@@ -409,6 +482,8 @@ CSS = ("p{position:absolute;left:0;width:100%;margin:0;text-align:center}"
 def write_html(book, pages, out, notes):
     unit = lambda pt: f"{pt / W * 100:.3f}cqw"
     b64 = lambda data: base64.b64encode(data).decode()
+    font, family = web_font(book, notes)
+    face = f"@font-face{{font-family:Caption;src:url(data:font/ttf;base64,{b64(font)})}}\n" if font else ""
     body = "\n".join(
         f'<section><img alt="{html.escape(page.get("alt", ""))}" src="data:image/jpeg;base64,{b64(jpeg(c[0], 84))}">'
         f"{caption_html(book, c, unit)}</section>"
@@ -418,9 +493,8 @@ def write_html(book, pages, out, notes):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(book['title'])}</title>
 <style>
-@font-face{{font-family:Caption;src:url(data:font/ttf;base64,{b64(book['_font'].read_bytes())})}}
-html{{scroll-snap-type:y proximity;background:#111}}
-body{{margin:0;font-family:Caption,serif}}
+{face}html{{scroll-snap-type:y proximity;background:#111}}
+body{{margin:0;font-family:{family}}}
 section{{position:relative;container-type:inline-size;width:min(100vw,56.25vh);aspect-ratio:9/16;margin:0 auto 8px;scroll-snap-align:center}}
 img{{width:100%;height:100%;display:block}}
 {CSS}
@@ -439,12 +513,17 @@ def write_epub(book, pages, out, notes):
     head = f'<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="{lang}" xml:lang="{lang}">'
     manifest, spine, toc, chapter = [], [], [], None
     font_type = "font/otf" if book["_font"].suffix.lower() == ".otf" else "font/ttf"
+    font, family = web_font(book, notes)
+    suffix = book["_font"].suffix
+    face = f"@font-face{{font-family:Caption;src:url(caption{suffix})}}\n" if font else ""
+    font_item = f'<item id="font" href="caption{suffix}" media-type="{font_type}"/>\n' if font else ""
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
         z.writestr("META-INF/container.xml", '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
-        z.writestr("OEBPS/caption" + book["_font"].suffix, book["_font"].read_bytes())
-        z.writestr("OEBPS/book.css", f"@font-face{{font-family:Caption;src:url(caption{book['_font'].suffix})}}\n"
-                   f"body{{margin:0;position:relative;width:{W * PX}px;height:{H * PX}px;font-family:Caption,serif}}\n"
+        if font:
+            z.writestr("OEBPS/caption" + suffix, font)
+        z.writestr("OEBPS/book.css", f"{face}"
+                   f"body{{margin:0;position:relative;width:{W * PX}px;height:{H * PX}px;font-family:{family}}}\n"
                    f"img{{position:absolute;left:0;top:0;width:{W * PX}px;height:{H * PX}px}}\n{CSS}\n")
         for n, (page, c) in enumerate(pages, 1):
             name = f"page{n:03d}"
@@ -472,8 +551,7 @@ def write_epub(book, pages, out, notes):
 <meta property="rendition:orientation">portrait</meta><meta property="rendition:spread">none</meta></metadata>
 <manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
 <item id="css" href="book.css" media-type="text/css"/>
-<item id="font" href="caption{book['_font'].suffix}" media-type="{font_type}"/>
-{chr(10).join(manifest)}</manifest><spine>{''.join(spine)}</spine></package>""")
+{font_item}{chr(10).join(manifest)}</manifest><spine>{''.join(spine)}</spine></package>""")
 
 
 WRITERS = {"pdf": write_pdf, "html": write_html, "epub": write_epub}
@@ -571,7 +649,7 @@ def cmd_build(args):
         path = out / f"{slug}{'-draft' if args.draft or args.only else ''}.{f}"
         WRITERS[f](book, composed, path, notes)
         print(f"{path}: {len(pages)} pages, {path.stat().st_size / 1e6:.1f} MB")
-    for n in notes:
+    for n in dict.fromkeys(notes):
         print("-", n)
     return 0
 
