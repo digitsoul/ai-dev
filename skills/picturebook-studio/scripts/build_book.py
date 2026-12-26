@@ -14,6 +14,7 @@ A page with the layout "text" is a page of story text and needs no picture.
 import argparse
 import base64
 import datetime
+import difflib
 import html
 import io
 import json
@@ -258,6 +259,42 @@ def sync_story(header, chapters, book):
         if not chapter["pages"]:
             report.append(f'"{chapter["name"]}" has no pages yet')
     return report or ["no page changed"]
+
+
+def illustrated(form):
+    return "illustrated" in str(form or "").lower()
+
+
+def coverage_problems(chapters):
+    """In an illustrated story every word of a chapter's full text is printed, in order, and nothing is added."""
+    out = []
+    words = lambda text: [t for t in tokens(text) if t != " "]
+    for chapter in chapters:
+        if not chapter["pages"]:
+            continue
+        full, paged = words(chapter["full"]), words(" ".join(p["caption"] for p in chapter["pages"]))
+        cjk = any(is_cjk(c) for c in chapter["full"])
+        show = lambda toks: ("" if cjk else " ").join(toks[:12]) + (" …" if len(toks) > 12 else "")
+        for op, a, b, c, d in difflib.SequenceMatcher(None, full, paged, autojunk=False).get_opcodes():
+            if op in ("delete", "replace"):
+                out.append(f'"{chapter["name"]}": the pages leave out "{show(full[a:b])}"')
+            if op in ("insert", "replace"):
+                out.append(f'"{chapter["name"]}": the pages add "{show(paged[c:d])}", which is not in the full text')
+    return out
+
+
+def form_problems(book):
+    out, pages = [], book["pages"]
+    texts = [p for p in pages if p["layout"] == "text"]
+    if illustrated(book.get("form")):
+        for a, b in zip(pages, pages[1:]):
+            if a["layout"] == b["layout"] == "text":
+                out.append(f"{b['id']}: second text page in a row; an illustrated story needs a picture at least "
+                           "every second page")
+    elif book.get("form") and texts:
+        out.append(f"{texts[0]['id']}: a picture book has a picture on every page; use a picture layout, "
+                   "or set the form to illustrated story")
+    return out
 
 
 # ---------- typesetting ----------
@@ -676,7 +713,7 @@ WRITERS = {"pdf": write_pdf, "html": write_html, "epub": write_epub}
 
 def cmd_check(args):
     book = load(args.book)
-    problems = variety_problems(book["pages"])
+    problems = variety_problems(book["pages"]) + form_problems(book)
     for p in book["pages"]:
         why = caption_problem(book, p)
         if why:
@@ -699,14 +736,17 @@ def cmd_sync(args):
         except ValueError as e:
             raise BookError(f"cannot read {target}: {e}")
     report = sync_story(header, chapters, book)
-    for line in report:
+    problems = coverage_problems(chapters) if illustrated(header.get("form")) else []
+    for line in report + problems:
         print("-", line)
     words = sum(len(p["caption"].split()) for c in chapters for p in c["pages"])
     print(f"{len(book['pages'])} pages in {len(chapters)} chapter(s), {words} words on pages"
           + (" (dry run, nothing written)" if args.dry_run else f", written to {target}"))
     if not args.dry_run:
         target.write_text(json.dumps(book, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return 0
+    if problems:
+        print(f"{len(problems)} place(s) where the pages and the full text differ: fix story.md and sync again")
+    return 1 if problems else 0
 
 
 def save_sheet(items, out, columns):

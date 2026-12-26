@@ -280,12 +280,14 @@ The power went out.
 """
 
 
-class SyncTests(BookCase):
+class StoryCase(BookCase):
     def story(self, text=STORY):
         path = self.dir / "story.md"
         path.write_text(text, encoding="utf-8")
         return path
 
+
+class SyncTests(StoryCase):
     def test_creates_the_book_from_the_story(self):
         r = self.run_cli("sync", self.story())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -375,6 +377,42 @@ class SyncTests(BookCase):
         (self.dir / "book.json").write_text(json.dumps(book), encoding="utf-8")
         r = self.run_cli("build", self.dir / "book.json", "--format", "pdf,html,epub", "-o", self.dir / "out")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+class FormTests(StoryCase):
+    def test_illustrated_story_must_print_every_word(self):
+        r = self.run_cli("sync", self.story(STORY.replace("\n\nFor a week it sat\non the table.", "")))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('"Chapter 1: The Box": the pages leave out "For a week it sat on the table."', r.stdout)
+        self.assertTrue((self.dir / "book.json").is_file())  # still written, so the page list is up to date
+
+    def test_illustrated_story_must_not_add_or_reorder_words(self):
+        r = self.run_cli("sync", self.story(STORY.replace("### p05\nThe power went out.", "### p05\nThe power suddenly went out.")))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('"Chapter 2: The Dark": the pages add "suddenly"', r.stdout)
+
+    def test_picture_book_may_shorten_the_full_text(self):
+        text = STORY.replace("form: illustrated story", "form: picture book").replace("### t03 (text)\nIt came in a box.", "### t03 (text)\nIt came.")
+        self.assertEqual(self.run_cli("sync", self.story(text)).returncode, 0)
+
+    def test_chinese_full_text_is_compared_too(self):
+        text = ("---\ntitle: 灯\nlanguage: zh\nform: illustrated story\n---\n\n# Chapter 1: 盒子\n\n她没想留下那盏灯。它装在盒子里。"
+                "\n\n## Pages\n\n### p02\n她没想留下那盏灯。\n\n### t03 (text)\n它装在盒子里。\n")
+        self.assertEqual(self.run_cli("sync", self.story(text)).returncode, 0)
+        r = self.run_cli("sync", self.story(text.replace("### t03 (text)\n它装在盒子里。", "### t03 (text)\n它装在里。")))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('the pages leave out "盒子"', r.stdout)
+
+    def test_illustrated_story_needs_a_picture_every_second_page(self):
+        text = STORY.replace("### t03 (text)\nIt came in a box.\n\nFor a week it sat\non the table.",
+                             "### t03 (text)\nIt came in a box.\n\n### t04 (text)\nFor a week it sat on the table.")
+        self.run_cli("sync", self.story(text))
+        r = self.run_cli("check", self.dir / "book.json")
+        self.assertIn("t04: second text page in a row", r.stdout)
+
+    def test_picture_book_with_text_pages_is_questioned(self):
+        self.run_cli("sync", self.story(STORY.replace("form: illustrated story", "form: picture book")))
+        r = self.run_cli("check", self.dir / "book.json")
+        self.assertIn("t03: a picture book has a picture on every page", r.stdout)
 
 
 if __name__ == "__main__":

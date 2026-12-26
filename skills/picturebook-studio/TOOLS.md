@@ -104,6 +104,8 @@ python3 "<SKILL_DIR>/scripts/build_book.py" sync <book-folder>/story.md [--dry-r
 
 It creates `book.json` if there is none, follows the story's page order, and lists the pages **added**, **changed**, and **removed**. Storyboard fields and pictures are kept. A changed page that was `approved` goes back to `drawn`, so `build` refuses it until someone has looked at it again. Never edit `caption` in `book.json` by hand, because the next `sync` overwrites it.
 
+For an **illustrated story**, `sync` also compares each chapter's pages with its full text and reports any words the pages leave out, add, or reorder. `check` reports two text pages in a row, since that form needs a picture at least every second page. A **picture book** may shorten the full text, and `check` questions any text-only page in it.
+
 ### `book.json`
 
 ```json
