@@ -2,6 +2,9 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.17.1
+- `gemini-picturebook`: the skill now works from one fixed Drive folder, `AI/PictureBook`, which holds `seeds.md`, `picturebook-rules/`, and a `books/` folder it creates. `next` alone starts a run; a seeds file or folder named in the message wins for that run only. It finds files by path and stops if the folder or a rule file is missing. Reason: user request, so a run no longer needs the seeds file and target folder pointed out each time. Placing finished books in `books/` was this skill's choice, not the user's. Not yet run in the Gemini app, so whether it resolves a folder by path is unverified.
+
 ## 1.17.0
 - `picturebook-studio`: a book can now read right to left, and manga does by default. A new `reads` setting in `story.md` makes the build script place the first panel of each row on the right, start unplaced balloons at the top right, and mark an EPUB's page turn as right to left; the guides reverse the eye path to match. The manga style gained three line variants (soft for shoujo and slice-of-life, bold for shounen, heavy for seinen) in place of one bold line, with soft as the default for quiet stories. Evidence: the user's daughter, who reads manga, pointed out that it reads right to left and has soft line art. The first is true of Japanese manga and most translations; the second is true of some genres, and the old style block described only the bold action look. The page order in a PDF is unchanged, since a phone reader swipes forward either way. Three new tests cover the layout, the EPUB, and a wrong value. The `gemini-picturebook` manga sheet has the same two changes. Neither has been tried on generated art yet.
 

@@ -1,6 +1,6 @@
 ---
 name: gemini-picturebook
-description: Make a finished picture book from one seed in a Google Drive seeds file, inside the Gemini app. Reads the seed (keywords, moral, audience, mode), writes eight story candidates and judges them against the taste rules kept in Drive, plans the pages, picks an art style, stops once for approval, then draws every page, checks each picture for errors and for drift from the pages beside it, and saves the book and a record of every choice to a Drive folder. Use when the user types "next" with a seeds file and a target folder, asks to make a picture book from a seed, sends "feedback:" about a book made this way, or types "review rules".
+description: Make a finished picture book from one seed in a Google Drive seeds file, inside the Gemini app. Reads the seed (keywords, moral, audience, mode), writes eight story candidates and judges them against the taste rules kept in Drive, plans the pages, picks an art style, stops once for approval, then draws every page, checks each picture for errors and for drift from the pages beside it, and saves the book and a record of every choice to a Drive folder. Works from the Google Drive folder AI/PictureBook. Use when the user types "next", asks to make a picture book from a seed, sends "feedback:" about a book made this way, or types "review rules".
 ---
 # Gemini Picture Book
 
@@ -15,7 +15,8 @@ next ─▶ [1 Read] ─▶ [2 Topics ×8] ─▶ [3 Page plans ×3] ─▶ [4 S
 
 ## Ground Rules
 
-- **The rule files in Drive decide, not your own taste.** They are in the folder `picturebook-rules/`. Read all of them at the start of every run. If you cannot find or open one, say which and stop. Never work from memory of an earlier chat.
+- **Everything lives in the working folder.** See [Working Folder](#working-folder). Read from it and write to it, and nowhere else in Drive.
+- **The rule files in Drive decide, not your own taste.** They are in `AI/PictureBook/picturebook-rules/`. Read all of them at the start of every run. If you cannot find or open one, say which and stop. Never work from memory of an earlier chat.
 - **Judge in a separate step from writing.** Write all candidates first. Then judge them as if someone else wrote them.
 - **Every judgment quotes its evidence.** A score without a quoted line from the candidate does not count.
 - **Compare two at a time.** Do not rank a list by absolute score alone.
@@ -24,11 +25,29 @@ next ─▶ [1 Read] ─▶ [2 Topics ×8] ─▶ [3 Page plans ×3] ─▶ [4 S
 - **Say what is still wrong.** List remaining flaws plainly. Never report a page as fine when a check failed.
 - **Do not change a rule file** except under `review rules`, and then only after the user says yes.
 
+## Working Folder
+
+The working folder is **`AI/PictureBook`** in the user's Google Drive (My Drive, folder `AI`, folder `PictureBook`).
+
+```text
+AI/PictureBook/
+├── seeds.md              the stories to make
+├── picturebook-rules/    the rule files, with styles/ inside
+└── books/                one folder per finished book, created by you
+    └── <story name>/     01-topics.md … 06-critique.md, 05-book, feedback-log.md
+```
+
+- **Find it by path, not by search.** If several files in Drive are named `seeds.md` or `taste-rubric.md`, use only the ones inside `AI/PictureBook`.
+- **If the folder, `seeds.md`, or `picturebook-rules/` is missing,** say exactly which path you could not find and stop. Do not create rule files or a seeds file yourself.
+- **Create `books/`** if it does not exist.
+- **The user may name another seeds file or another folder for the books** in their message. That wins for this run only. The rule files always come from `AI/PictureBook/picturebook-rules/`.
+
 ## Commands
 
 | The user types | You do |
 | :--- | :--- |
-| `next`, with the seeds file and a target folder | Make the first seed whose `status` is `todo` |
+| `next` | Make the first seed in `AI/PictureBook/seeds.md` whose `status` is `todo` |
+| `next` and a story's heading | Make that seed, if its `status` is `todo` |
 | `go` (at the stop) | Continue to the pictures |
 | anything else at the stop | Apply it, show the three choices again, and wait |
 | `feedback:` and a request, or "I edited the book, compare" | See [Feedback](#feedback) |
@@ -36,10 +55,11 @@ next ─▶ [1 Read] ─▶ [2 Topics ×8] ─▶ [3 Page plans ×3] ─▶ [4 S
 
 ## 1. Read
 
-1. Open the seeds file. Take the first block with `status: todo`. If there is none, say so and stop.
+1. Open `AI/PictureBook/seeds.md`. Take the first block with `status: todo`. If there is none, say so and stop.
 2. Fill the blanks: `audience` is high school students and adults; `mode` is the usual taste; `length` is decided in step 3.
-3. Read every file in `picturebook-rules/`: `taste-rubric.md`, `anchors.md`, `plan-rules.md`, `style-rules.md`, `critique-checklist.md`, `made-so-far.md`, `lessons.md`, and each sheet in `styles/`.
-4. Set the seed's `status` to `in-progress`. Create a folder named after the story inside the target folder. Every file below goes there.
+3. Read every file in `AI/PictureBook/picturebook-rules/`: `taste-rubric.md`, `anchors.md`, `plan-rules.md`, `style-rules.md`, `critique-checklist.md`, `made-so-far.md`, `lessons.md`, and each sheet in `styles/`.
+4. Set the seed's `status` to `in-progress`. Create the folder `AI/PictureBook/books/<story name>/`, named after the seed's heading. Every file below goes there.
+5. Say in one line which seed you took, which rule files you read, and where the book will be saved. Then continue without waiting.
 
 ## 2. Topics
 
@@ -97,9 +117,9 @@ After the last page, read the whole book once in order and repeat check 2 across
 
 - **The book:** one Google Doc named `05-book`, one page per picture, text placed as the style sheet says.
 - **`06-critique.md`:** for each page, the final description and any flaw that remains. No round-by-round history.
-- **`made-so-far.md`:** add one line with the title, the object, and the returning image.
-- **`styles/`:** if a new style was used and no style check failed on the final pages, save its sheet there.
-- **Seeds file:** set this seed's `status` to `done`.
+- **`picturebook-rules/made-so-far.md`:** add one line with the title, the object, and the returning image.
+- **`picturebook-rules/styles/`:** if a new style was used and no style check failed on the final pages, save its sheet there.
+- **`AI/PictureBook/seeds.md`:** set this seed's `status` to `done`.
 
 End with a short report: where the files are, which pages still have a flaw and what it is, and how many pictures were drawn.
 
@@ -115,4 +135,4 @@ For "I edited the book, compare": read the user's version beside yours, list eve
 
 ## Review Rules
 
-Read every file in `picturebook-rules/`. Propose, as before and after: duplicates to merge, rules that contradict each other, and rules that no entry in any `feedback-log.md` or `06-critique.md` you can read has needed. Write the changes only after the user says yes, and add a dated line for each to `lessons.md`.
+Read every file in `AI/PictureBook/picturebook-rules/`. Propose, as before and after: duplicates to merge, rules that contradict each other, and rules that no entry in any `feedback-log.md` or `06-critique.md` under `AI/PictureBook/books/` has needed. Write the changes only after the user says yes, and add a dated line for each to `lessons.md`.
