@@ -22,6 +22,7 @@ next ─▶ [1 Read] ─▶ [2 Topics ×8] ─▶ [3 Page plans ×3] ─▶ [4 S
 - **Compare two at a time.** Do not rank a list by absolute score alone.
 - **Describe a picture before you judge it.** Write what is actually there, then compare.
 - **Never state the moral in the story.** Not in the text, not in the title, not in a last line that explains.
+- **A saved file is not done until you have opened it and checked it.** A picture is never replaced by a note, a link, or a placeholder.
 - **Say what is still wrong.** List remaining flaws plainly. Never report a page as fine when a check failed.
 - **Do not change a rule file** except under `review rules`, and then only after the user says yes.
 
@@ -50,6 +51,7 @@ AI/PictureBook/
 | `next` and a story's heading | Make that seed, if its `status` is `todo` |
 | `go` (at the stop) | Continue to the pictures |
 | anything else at the stop | Apply it, show the three choices again, and wait |
+| `pdf` | Rebuild `05-book.pdf` from the current `05-book` document. See [The Book Files](#the-book-files) |
 | `feedback:` and a request, or "I edited the book, compare" | See [Feedback](#feedback) |
 | `review rules` | See [Review Rules](#review-rules) |
 
@@ -103,7 +105,7 @@ Save `04-bible.md` before any page is drawn:
 
 For each page, in order:
 
-1. **Draw** it tall, 9:16, using the lead's reference sheet and the page before it as visual references. Give the style sheet's wording, the bible entries for everything on the page, and the page's line from the plan. For a page that must match an earlier page, start from that earlier picture and change only what the plan says.
+1. **Draw** it in the shape the style sheet gives under **Picture shape** (4:5 when the words sit under the picture, 9:16 when they sit over it or inside it), using the lead's reference sheet and the page before it as visual references. Give the style sheet's wording, the bible entries for everything on the page, and the page's line from the plan. For a page that must match an earlier page, start from that earlier picture and change only what the plan says.
 2. **Describe** what you see, in writing, before judging: each figure and what it looks like, what is in each hand, the state of each prop, every word visible in the art read letter by letter, the setting, the colors.
 3. **Check**, in this order, by `critique-checklist.md`:
    1. conflicts inside the picture;
@@ -115,19 +117,51 @@ After the last page, read the whole book once in order and repeat check 2 across
 
 ## 7. Save
 
-- **The book:** one Google Doc named `05-book`, one page per picture, text placed as the style sheet says.
+- **The book:** `05-book` and `05-book.pdf`, built and checked as [The Book Files](#the-book-files) says.
 - **`06-critique.md`:** for each page, the final description and any flaw that remains. No round-by-round history.
 - **`picturebook-rules/made-so-far.md`:** add one line with the title, the object, and the returning image.
 - **`picturebook-rules/styles/`:** if a new style was used and no style check failed on the final pages, save its sheet there.
 - **`AI/PictureBook/seeds.md`:** set this seed's `status` to `done`.
 
-End with a short report: where the files are, which pages still have a flaw and what it is, and how many pictures were drawn.
+End with a short report: where the files are, the result of the check on the two book files, which pages still have a flaw and what it is, and how many pictures were drawn.
+
+## The Book Files
+
+The book is saved twice, from **one page list**: for each page, its final picture, its words, and where the style sheet puts the words. Build both files from that list with code, so they cannot disagree.
+
+| File | For | How |
+| :--- | :--- | :--- |
+| `05-book` (Google Doc) | Revising. **This is the master** | Build a `.docx` with every picture embedded, one page per picture with a page break after each, the words placed as the style sheet says. Upload it to the story folder so Drive converts it to a Google Doc |
+| `05-book.pdf` | Reading on a phone | Pages are tall, 9:16. One picture per page, the cover first. No page margins |
+
+**Laying out a PDF page**, by the style sheet's text placement:
+
+| Words | Picture | Page |
+| :--- | :--- | :--- |
+| Under the picture | 4:5 | The picture fills the page's width at the top. The words sit centered in the band below, on the style's paper color |
+| Over the picture | 9:16 | The picture fills the page. The words sit on its calm area, dark on pale or white on dark |
+| Inside the art | 9:16 | The picture fills the page. No added words |
+
+- **Text size:** large enough to read on a phone held in one hand: at least one twentieth of the page's width for each line's height. If the words do not fit, make the band taller or split the line; never shrink the text.
+- **Picture size:** about 1080 pixels wide, so the file stays small.
+- **Font:** a serif font that the PDF carries inside it.
+
+**Check both files after saving.** Open each one and confirm:
+
+1. The page count equals the plan's page count, plus the cover.
+2. Every page shows its picture. No page holds a note or a placeholder where a picture should be.
+3. The words on each page match the plan, letter for letter.
+4. In the PDF, no words are cut off or sit on a busy part of the picture.
+
+Fix whatever fails and check again. **Replace a file under the same name** when you rebuild it; never leave a second copy beside the first.
+
+**When the book changes:** the Google Doc is the master. After any `feedback:` change, update the Doc and rebuild the PDF. When the user has edited the Doc themselves, `pdf` rebuilds the PDF from the Doc's current words and pictures.
 
 ## Feedback
 
 Feedback is the user's request to change this book.
 
-1. Make the change. Redraw only the pages it touches, and run step 6's checks on them.
+1. Make the change. Redraw only the pages it touches, and run step 6's checks on them. Update `05-book`, rebuild `05-book.pdf`, and run the check in [The Book Files](#the-book-files).
 2. Append to `feedback-log.md` in the story folder: the date; what the user asked, in their words; what you changed; and **which step let the problem through** (topics, plan, style, bible, or critique), with one line of reason.
 3. If you see a rule that would have prevented it, add it to the entry as a **suggestion**. Do not edit the rule files.
 
