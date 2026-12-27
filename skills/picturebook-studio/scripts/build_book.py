@@ -47,6 +47,8 @@ KINDS = ("speech", "thought", "narration", "sfx")
 PLACES = {"top-left": (0, 0), "top": (.5, 0), "top-right": (1, 0), "left": (0, .5), "center": (.5, .5),
           "right": (1, .5), "bottom-left": (0, 1), "bottom": (.5, 1), "bottom-right": (1, 1)}
 PLACE_ORDER = ("top-left", "top-right", "bottom-right", "bottom-left")  # when a line names no place
+PLACE_ORDER_RTL = ("top-right", "top-left", "bottom-left", "bottom-right")  # the same, in a book read right to left
+READS = ("left-to-right", "right-to-left")
 INSET, PAD_X, PAD_Y, LETTER_LEADING = 6, 7, 5, 1.2  # balloon to panel edge, text to balloon edge, line spacing
 MAX_LINES, MAX_WORDS = 3, 25  # per panel, per balloon: what a phone panel can carry
 RATIOS = ("1:1", "5:4", "4:3", "3:2", "16:9", "21:9", "4:5", "3:4", "2:3", "9:16")  # shapes image tools can draw
@@ -185,7 +187,9 @@ def load(path):
     font = path.parent / style["font"] if style.get("font") else DEFAULT_FONT
     if not font.is_file():
         raise BookError(f"font not found: {font}")
-    book.update(style=style, _dir=path.parent, _font=font, _face=0, _family=None)
+    if book.get("reads", READS[0]) not in READS:
+        raise BookError(f'reads must be "{READS[0]}" or "{READS[1]}"')
+    book.update(style=style, _dir=path.parent, _font=font, _face=0, _family=None, _rtl=book.get("reads") == READS[1])
     if not style.get("font"):  # the bundled font: look for an installed one if it lacks this language
         text = "".join(p.get("caption") or "" for p in book["pages"]) + "".join(
             str(line.get("text") or "") for p in book["pages"] for x in p.get("panels") or []
@@ -356,7 +360,7 @@ def sync_story(header, chapters, book, remove=False):
     if not isinstance(book, dict) or not isinstance(book.get("pages", []), list):
         raise BookError("book.json must be an object with a list of pages")
     check_shape(book)
-    for key in ("title", "author", "language", "reader", "form", "tone"):
+    for key in ("title", "author", "language", "reader", "form", "tone", "reads"):
         if header.get(key):
             book[key] = header[key]
     old = book.get("pages") or [{"id": "cover", "layout": "cover", "status": "planned"}]
@@ -561,8 +565,9 @@ def missing_glyphs(book, text):
     return lacking(book["_measure"], sorted(set(text)))
 
 
-def panel_boxes(page):
-    """(x, y, width, height) in points of each panel of a comic page, row by row."""
+def panel_boxes(page, rtl=False):
+    """(x, y, width, height) in points of each panel of a comic page, row by row.
+    In a book read right to left, the first panel of each row is the one on the right."""
     panels = page.get("panels") or []
     if not 1 <= len(panels) <= MAX_PANELS:
         raise BookError(f"a comic page needs 1 to {MAX_PANELS} panels, this one has {len(panels)}" if panels
@@ -582,7 +587,8 @@ def panel_boxes(page):
         h, w = room * weight / sum(heights), (W - 2 * MARGIN - GUTTER * (count - 1)) / count
         if h < MIN_PANEL:
             raise BookError(f"heights leaves a row only {round(h)} points tall; a panel needs at least {MIN_PANEL}")
-        boxes += [(MARGIN + i * (w + GUTTER), y, w, h) for i in range(count)]
+        row = [(MARGIN + i * (w + GUTTER), y, w, h) for i in range(count)]
+        boxes += row[::-1] if rtl else row
         y += h + GUTTER
     return boxes
 
@@ -604,7 +610,7 @@ def lettering(book, panel, box):
     rect (x, y, w, h in points on the page), size, font, and the point its tail aims at (or None)."""
     items, problems, style = [], [], book["style"]
     px, py, pw, ph = box
-    free = [p for p in PLACE_ORDER if p not in {l.get("at") for l in panel.get("lines") or [] if isinstance(l.get("at"), str)}]
+    free = [p for p in (PLACE_ORDER_RTL if book.get("_rtl") else PLACE_ORDER) if p not in {l.get("at") for l in panel.get("lines") or [] if isinstance(l.get("at"), str)}]
     for line in panel.get("lines") or []:
         kind, text, at, tail = line.get("kind", "speech"), str(line.get("text") or "").strip(), line.get("at"), line.get("tail")
         if kind not in KINDS:
@@ -701,7 +707,7 @@ def wrap_to(length, text, width):
 def comic_problems(book, page):
     """What is wrong with a comic page, as a list."""
     try:
-        boxes = panel_boxes(page)
+        boxes = panel_boxes(page, book.get("_rtl"))
     except BookError as e:
         return [str(e)]
     out = []
@@ -800,7 +806,7 @@ def panel_shapes(book):
         if p["layout"] != "comic":
             continue
         try:
-            boxes = panel_boxes(p)
+            boxes = panel_boxes(p, book.get("_rtl"))
         except BookError:
             continue
         for n, (x, box) in enumerate(zip(p["panels"], boxes), 1):
@@ -906,12 +912,12 @@ def compose_comic(book, page, notes):
     style = book["style"]
     bg = Image.new("RGB", (W * PX, H * PX), rgb(style["paper"]))
     draw = ImageDraw.Draw(bg)
-    for n, (panel, box) in enumerate(zip(page["panels"], panel_boxes(page)), 1):
+    for n, (panel, box) in enumerate(zip(page["panels"], panel_boxes(page, book.get("_rtl"))), 1):
         x, y, w, h = (round(v * PX) for v in box)
         name = f"{page['id']} panel {n}"
         bg.paste(cover_fit(open_art(book, name, panel["image"]), w, h, name, notes), (x, y))
         draw.rectangle((x, y, x + w - 1, y + h - 1), outline=rgb(style["ink"]), width=round(BORDER * PX))
-    for panel, box in zip(page["panels"], panel_boxes(page)):
+    for panel, box in zip(page["panels"], panel_boxes(page, book.get("_rtl"))):
         for item in lettering(book, panel, box)[0]:
             draw_lettering(bg, item, rgb(style["ink"]), rgb(style["balloon"]))
     return bg
@@ -1046,6 +1052,8 @@ def write_pdf(book, pages, out, notes):
         pdf = canvas.Canvas(str(out), pagesize=(W, H), pageCompression=1)
         pdf.setTitle(book["title"])
         pdf.setAuthor(book.get("author", ""))
+        if book.get("_rtl"):  # for viewers that show two pages side by side
+            pdf.setViewerPreference("Direction", "R2L")
         chapter = None
         for page, (bg, lines, top, ink, left) in pages:
             if page.get("chapter") not in (None, chapter):
@@ -1168,7 +1176,7 @@ def write_epub(book, pages, out, notes):
 <meta property="rendition:orientation">portrait</meta><meta property="rendition:spread">none</meta></metadata>
 <manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
 <item id="css" href="book.css" media-type="text/css"/>
-{font_item}{chr(10).join(manifest)}</manifest><spine>{''.join(spine)}</spine></package>""")
+{font_item}{chr(10).join(manifest)}</manifest><spine{' page-progression-direction="rtl"' if book.get('_rtl') else ''}>{''.join(spine)}</spine></package>""")
 
 
 WRITERS = {"pdf": write_pdf, "html": write_html, "epub": write_epub}
@@ -1187,6 +1195,8 @@ def cmd_check(args):
         print("-", p)
     for line in panel_shapes(book):
         print("·", line)
+    if book.get("_rtl") and any(p["layout"] == "comic" for p in book["pages"]):
+        print("· Reads right to left: panel 1 of each row sits on the right, and unplaced balloons start top-right")
     done = sum(p.get("status") == "approved" for p in book["pages"])
     print(f"{len(book['pages'])} pages, {done} approved, {len(problems)} thing(s) to look at")
     return 1 if problems else 0

@@ -157,6 +157,7 @@ For an **illustrated story**, `sync` also compares each chapter's pages with its
 - A `text` page needs only `id`, `layout`, `caption`, and `chapter`: it has no picture to draw, describe, or approve.
 - `returns`: only on planned returns, see [`PICTURES.md`](./PICTURES.md).
 - `style.font`: optional path to a font file, relative to `book.json`. Leave it out unless the user wants a particular font. See [Fonts](#fonts).
+- `reads`: `left-to-right` (default) or `right-to-left`, set in the header of `story.md` and copied by `sync`. Right to left is the default for manga: panel 1 of each row is placed on the right, a balloon without a place starts at the top right, and an EPUB turns its pages right to left. The words themselves still run left to right.
 - `language`: the book's language code, such as `en`, `zh`, `zh-TW`, `ja`, or `ko`. It also guides the font choice.
 - `caption_size` is one size for the whole book, at least 16.
 - A `comic` page holds `panels` instead of one picture. See [Comic pages](#comic-pages).
@@ -211,6 +212,6 @@ Never ask the user for a font file. The script chooses the font:
 
 A font over 3 MB, or a font collection file (`.ttc`), is not placed inside HTML or EPUB files. Those then use the reader's own font for the language, and line widths may differ slightly. PDF always carries the text as set.
 
-**Not supported:** print files, facing pages, pages read right to left, more than 4 panels on a page, and writing that runs right to left or whose letters join or stack (Arabic, Hebrew, Hindi, Thai, and similar). Say so early.
+**Not supported:** print files, facing pages, more than 4 panels on a page, and writing that runs right to left or whose letters join or stack (Arabic, Hebrew, Hindi, Thai, and similar). Say so early.
 
 *The bundled fonts are under the SIL Open Font License: Source Serif Pro by Adobe ([`fonts/OFL.txt`](./fonts/OFL.txt)), Comic Neue for balloons ([`fonts/OFL-ComicNeue.txt`](./fonts/OFL-ComicNeue.txt)), and Bangers for sound effects ([`fonts/OFL-Bangers.txt`](./fonts/OFL-Bangers.txt)).*

@@ -76,8 +76,8 @@ Read the page's script, then storyboard **the page as a whole** before its panel
 
 - **Grid:** choose how the panels sit (`grid`, `heights` in [`TOOLS.md`](./TOOLS.md)). Give the page's key moment the largest panel. Vary the grid from page to page; three equal rows on every page is the comic version of look-alike pages.
 - **Shots:** neighboring panels differ in shot or angle, and the page mixes distances: one that shows the place, one close on a face or hand. The same character in the same place is normal in a comic, so `check` does not report it between panels.
-- **Balloon space:** decide each line's place (`at`) before drawing, and ask for plain, calm art in that part of the panel. The first speaker's balloon sits higher or further left than the reply.
-- **Eye path:** the reader goes left to right, top to bottom. Let figures look and move toward the next panel.
+- **Balloon space:** decide each line's place (`at`) before drawing, and ask for plain, calm art in that part of the panel. The first speaker's balloon sits higher or further left than the reply (further right in a book read right to left).
+- **Eye path:** the reader goes left to right, top to bottom, or right to left in a book with `reads: right-to-left` (the default for manga). Let figures look and move toward the next panel.
 - **After drawing a panel**, look at it and set each balloon's `tail` to where the speaker's head is. Then view the whole page with `sheet`: balloons must not cover a face or the thing the panel is about. Move a balloon with `at`, or redraw with more open space.
 - **A whole-page panel** (one panel, few words or none) is for the reveal, the turn, and the ending.
 

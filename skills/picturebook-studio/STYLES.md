@@ -68,7 +68,7 @@ The style files:
 | Paper cutout | [`styles/paper-cutout.md`](./styles/paper-cutout.md) | Fine expressions; use poses instead |
 | Flat and minimal | [`styles/flat-minimal.md`](./styles/flat-minimal.md) | Pages look alike quickly; vary scale boldly |
 | Clay or 3D toy | [`styles/clay.md`](./styles/clay.md) | Always the same toy-set camera; vary the angle |
-| Manga | [`styles/manga.md`](./styles/manga.md) | Western cartoon faces; gray paint in place of dot tone. A comic by nature |
+| Manga | [`styles/manga.md`](./styles/manga.md) | Western cartoon faces; gray paint in place of dot tone; the wrong line weight for the story. A comic by nature, read right to left, with soft, bold, and heavy line variants |
 | Anime color | [`styles/anime.md`](./styles/anime.md) | Generic faces; give the character distinct features |
 | Western comic | [`styles/western-comic.md`](./styles/western-comic.md) | Lettering creeps in; ask for plain surfaces. A comic by nature |
 | Retro print | [`styles/retro-print.md`](./styles/retro-print.md) | Extra colors; state the exact inks and keep them |

@@ -33,7 +33,7 @@ Read what the user brought. Then ask only what changes the work, in one message,
 | Choice | Default |
 | :--- | :--- |
 | Reader: **kids**, **teen** (middle to high school), or **adult** | Ask. For kids, also ask the age and whether it is read aloud |
-| Form: **picture book** (few words), **illustrated story** (chapters, every word printed, some text-only pages), or **comic** (panels and speech balloons) | Picture book for kids; suggest an illustrated story for teen and adult; comic when the look is manga or a comic |
+| Form: **picture book** (few words), **illustrated story** (chapters, every word printed, some text-only pages), or **comic** (panels and speech balloons) | Picture book for kids; suggest an illustrated story for teen and adult; comic when the look is manga or a comic. Manga reads right to left unless the user asks otherwise |
 | Length | Agreed at the outline, with page and picture counts |
 | Ending and tone | Propose one with the premise |
 | Art style | Show the menu in [`STYLES.md`](./STYLES.md) with three marked as the best fit. The user picks, mixes, or describes their own. **Ask now**, since manga and comic looks set the form |
