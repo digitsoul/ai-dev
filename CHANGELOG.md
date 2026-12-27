@@ -2,6 +2,9 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.18.0
+- `gemini-picturebook`: the book is now saved as a Google Doc with the pictures embedded and as a phone-shaped PDF, both built from one page list and both opened and checked after saving. A picture's shape now follows where the style puts the words: 4:5 for words under the picture, 9:16 for words over it or inside it. A new `pdf` command rebuilds the PDF from the Doc, which is the master. Evidence: the first real run (an 8-page pilot) saved `05-book` as Markdown with notes where the pictures belonged, because the skill said "one Google Doc" without saying how to build it and never checked the saved file. The fix in that chat built a `.docx` with embedded pictures and uploaded it, which is the method now written into the skill, and it left a second copy beside the first, hence the replace rule. The user also asked for a PDF for reading on a phone. The PDF build and the 4:5 shape have not been run yet.
+
 ## 1.17.1
 - `gemini-picturebook`: the skill now works from one fixed Drive folder, `AI/PictureBook`, which holds `seeds.md`, `picturebook-rules/`, and a `generated/` folder where each story gets its own folder. `next` alone starts a run; a seeds file or folder named in the message wins for that run only. It finds files by path and stops if the folder or a rule file is missing. Reason: user request, so a run no longer needs the seeds file and target folder pointed out each time. Not yet run in the Gemini app, so whether it resolves a folder by path is unverified.
 

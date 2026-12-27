@@ -32,7 +32,7 @@ The menu names come from guides written in December 2026 and may differ on your 
 
 ## First Run: the 8-Page Pilot
 
-The whole chain has not been run yet. The first run exists to find where it breaks.
+The first run of a new setup exists to find where it breaks. One 8-page pilot has been run and mostly worked; run another after any larger change to the skill.
 
 1. Edit the `pilot-umbrella` block in `seeds.md`: your own keywords and moral, `length: 8`.
 2. Open a **new chat**. Type `/` and pick the skill (some accounts use `@`).
@@ -44,7 +44,8 @@ The whole chain has not been run yet. The first run exists to find where it brea
 | :--- | :--- |
 | Did it find `AI/PictureBook` and say which seed and rule files it read? | Bring the chat here |
 | Did the files land in `AI/PictureBook/generated/<story name>/`? | Move them by hand for now, and say so here |
-| Are the pictures inside the book document? | Same |
+| Are the pictures inside `05-book`, and is there a `05-book.pdf` that reads well on your phone? | Write `feedback:` in the same chat, then bring the log here |
+| Is there only one `05-book` and one `05-book.pdf`? | Same |
 | Did the lead stay the same on all 8 pages? | Note which pages; this decides whether 16 pages in one chat is realistic |
 | Did it stop only once? | Note where else it stopped |
 | How many pictures did it draw, and did it hit a daily limit? | Note the number |
@@ -53,6 +54,8 @@ The whole chain has not been run yet. The first run exists to find where it brea
 ## Each Book After That
 
 A **new chat per book**: pick the skill and send `next`. To change a finished book, stay in its chat and write `feedback:` followed by what you want, or edit the document yourself and write "I edited the book, compare".
+
+Each book is saved twice: `05-book`, a Google Doc for revising, and `05-book.pdf`, with phone-shaped pages for reading. The Doc is the master. After you edit it yourself, write `pdf` to rebuild the PDF from it.
 
 ## Improving It
 
@@ -72,6 +75,7 @@ After about three books, look for these in the logs:
 
 ## Known Limits
 
-- **Not verified:** that the app finds a folder by its path and not by search; that it saves into a named folder with pictures embedded; how many pictures it allows per day; that one chat can hold a lead steady for 16 pages. The pilot answers all three.
+- **Shown by the first run:** the app found `AI/PictureBook`, ran the whole chain for an 8-page book, and saved into `generated/<story name>/`. It needed one correction, to put the pictures inside `05-book`.
+- **Not verified:** the phone PDF and the 4:5 picture shape; how many pictures the app allows per day; that one chat can hold a lead steady for 16 pages.
 - **One stop per book** is the minimum. Topic and style are where taste is hardest to write down.
 - **A model checking its own pictures is lenient.** The describe-first rule reduces this and does not remove it. Read `06-critique.md` against the pages for the first few books.

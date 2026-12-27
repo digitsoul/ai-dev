@@ -40,7 +40,8 @@ Compare this page's description with the description of the page before and, onc
 - **Quoted words are shown.** Every word in the plan's "words in the art" for this page is in the picture. A blank sign or an empty note is a failure.
 - **Nothing extra.** No added characters, logos, borders, or captions.
 - **The page's point is visible.** The thing this page is about is the first thing the eye lands on.
-- **Shape.** Tall, 9:16. No important part cut off by an edge.
+- **Shape.** The shape the style sheet gives: 4:5 for words under the picture, 9:16 otherwise. No important part cut off by an edge.
+- **Room for words.** When the words sit over the picture, the area meant for them is calm and plain.
 
 ## Deciding
 
