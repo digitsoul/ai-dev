@@ -33,13 +33,13 @@ The working folder is **`AI/PictureBook`** in the user's Google Drive (My Drive,
 AI/PictureBook/
 ├── seeds.md              the stories to make
 ├── picturebook-rules/    the rule files, with styles/ inside
-└── books/                one folder per finished book, created by you
+└── generated/            one folder per finished book, created by you
     └── <story name>/     01-topics.md … 06-critique.md, 05-book, feedback-log.md
 ```
 
 - **Find it by path, not by search.** If several files in Drive are named `seeds.md` or `taste-rubric.md`, use only the ones inside `AI/PictureBook`.
 - **If the folder, `seeds.md`, or `picturebook-rules/` is missing,** say exactly which path you could not find and stop. Do not create rule files or a seeds file yourself.
-- **Create `books/`** if it does not exist.
+- **Create `generated/`** if it does not exist.
 - **The user may name another seeds file or another folder for the books** in their message. That wins for this run only. The rule files always come from `AI/PictureBook/picturebook-rules/`.
 
 ## Commands
@@ -58,7 +58,7 @@ AI/PictureBook/
 1. Open `AI/PictureBook/seeds.md`. Take the first block with `status: todo`. If there is none, say so and stop.
 2. Fill the blanks: `audience` is high school students and adults; `mode` is the usual taste; `length` is decided in step 3.
 3. Read every file in `AI/PictureBook/picturebook-rules/`: `taste-rubric.md`, `anchors.md`, `plan-rules.md`, `style-rules.md`, `critique-checklist.md`, `made-so-far.md`, `lessons.md`, and each sheet in `styles/`.
-4. Set the seed's `status` to `in-progress`. Create the folder `AI/PictureBook/books/<story name>/`, named after the seed's heading. Every file below goes there.
+4. Set the seed's `status` to `in-progress`. Create the folder `AI/PictureBook/generated/<story name>/`, named after the seed's heading. Every file below goes there.
 5. Say in one line which seed you took, which rule files you read, and where the book will be saved. Then continue without waiting.
 
 ## 2. Topics
@@ -135,4 +135,4 @@ For "I edited the book, compare": read the user's version beside yours, list eve
 
 ## Review Rules
 
-Read every file in `AI/PictureBook/picturebook-rules/`. Propose, as before and after: duplicates to merge, rules that contradict each other, and rules that no entry in any `feedback-log.md` or `06-critique.md` under `AI/PictureBook/books/` has needed. Write the changes only after the user says yes, and add a dated line for each to `lessons.md`.
+Read every file in `AI/PictureBook/picturebook-rules/`. Propose, as before and after: duplicates to merge, rules that contradict each other, and rules that no entry in any `feedback-log.md` or `06-critique.md` under `AI/PictureBook/generated/` has needed. Write the changes only after the user says yes, and add a dated line for each to `lessons.md`.

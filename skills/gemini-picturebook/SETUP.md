@@ -14,13 +14,13 @@ The rule files are [`taste-rubric.md`](./drive/picturebook-rules/taste-rubric.md
 
 ## Set Up Once
 
-1. **Drive:** put `seeds.md` and the `picturebook-rules` folder, with its `styles` folder inside, into **`AI/PictureBook`** in My Drive. The skill reads only from there. It creates `AI/PictureBook/books/` itself and saves each book in a folder inside it.
+1. **Drive:** put `seeds.md` and the `picturebook-rules` folder, with its `styles` folder inside, into **`AI/PictureBook`** in My Drive. The skill reads only from there. It creates `AI/PictureBook/generated/` itself and saves each book in a folder inside it.
 
    ```text
    AI/PictureBook/
    ├── seeds.md
    ├── picturebook-rules/   (taste-rubric.md, anchors.md, …, styles/)
-   └── books/               (created by the skill)
+   └── generated/           (created by the skill)
    ```
 2. **Gemini app:** on gemini.google.com open **Customize**, then **Skills**, then **Create**, then **Create manually**. If Customize is missing, look under **More**.
    - **Name:** `gemini-picturebook`
@@ -36,14 +36,14 @@ The whole chain has not been run yet. The first run exists to find where it brea
 
 1. Edit the `pilot-umbrella` block in `seeds.md`: your own keywords and moral, `length: 8`.
 2. Open a **new chat**. Type `/` and pick the skill (some accounts use `@`).
-3. Send: `next`. It reads `AI/PictureBook/seeds.md` and saves to `AI/PictureBook/books/`. To use another seeds file or folder once, name it in the same message.
+3. Send: `next`. It reads `AI/PictureBook/seeds.md` and saves to `AI/PictureBook/generated/`. To use another seeds file or folder once, name it in the same message.
 4. At the one stop, read the topic, the plan, and the style. Reply `go`, or say what to change.
 5. When it finishes, check these and note the answers:
 
 | Question | What to do if the answer is no |
 | :--- | :--- |
 | Did it find `AI/PictureBook` and say which seed and rule files it read? | Bring the chat here |
-| Did the files land in `AI/PictureBook/books/<story name>/`? | Move them by hand for now, and say so here |
+| Did the files land in `AI/PictureBook/generated/<story name>/`? | Move them by hand for now, and say so here |
 | Are the pictures inside the book document? | Same |
 | Did the lead stay the same on all 8 pages? | Note which pages; this decides whether 16 pages in one chat is realistic |
 | Did it stop only once? | Note where else it stopped |
