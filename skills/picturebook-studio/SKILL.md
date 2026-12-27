@@ -22,6 +22,7 @@ Make a book with **a story worth reading without its pictures**, and pages that 
 - **The user's words stay theirs.** Suggest at most a few precise edits to a finished story and apply only what they approve.
 - **A tone the user sets is locked** (e.g., "slightly sad, slight hope"). Protect it in every later suggestion.
 - **Every picture either returns on purpose or looks clearly different.** See [`PICTURES.md`](./PICTURES.md).
+- **What should stay the same is checked, not assumed.** Describe each picture before judging it. See [`CRITIQUE.md`](./CRITIQUE.md).
 - **Say what is wrong before the user finds it.** Report flaws and unchecked items plainly.
 - **Push back once**, with a reason and a stronger version of their idea, when a request would break something the book depends on. If they keep it, follow it fully.
 
@@ -78,6 +79,7 @@ Read [`PICTURES.md`](./PICTURES.md). Then make, in order:
 2. **Character sheet:** designed **by the style's character rules**, with front, side, and back views, expressions, *active* poses, costume, and props. Expect the first try to miss. Ask which way to move it: more cartoon, more painterly, cuter, more worn.
 3. **Style sheet:** the one reference image `STYLES.md` describes, sent with every picture for style.
 4. **Setting sheet**, only for places that appear on several pages.
+5. **Continuity notes:** start `continuity.md` as [`CRITIQUE.md`](./CRITIQUE.md) describes: each main character's fixed points, and one line for every other person and every place seen more than once.
 
 A rejected design is replaced, not kept beside the new one. Say so.
 
@@ -91,6 +93,8 @@ python3 "<SKILL_DIR>/scripts/build_book.py" check <book-folder>/book.json
 
 Fix every look-alike it reports: find another picture, or mark the page as a planned return and say what has changed. A clean check is necessary, not sufficient. Read the list of picture ideas and ask whether a reader would be curious to swipe on.
 
+Add to `continuity.md` each prop's state on every page where it appears, the stages of anything that changes gradually, and the planned returns.
+
 Show the user a table: page, caption, picture in one line, layout, and "returns on purpose: *what changed*" where it applies. Mark the pages that leave the literal scene. If a cheap rough sketch of the pages is possible, show that too.
 
 **Comic pages:** storyboard each page as a whole, following "Comic Panels" in `PICTURES.md`: the grid, each panel's fields and device, and where each balloon sits. `check` names the shape to draw each panel. Show the table by page and panel, with the lines each panel carries.
@@ -99,15 +103,15 @@ Show the user a table: page, caption, picture in one line, layout, and "returns 
 
 1. **Cover first.** It sets palette and title lettering. Put the exact title in the prompt and read the result letter by letter.
 2. **Then pages, in batches of 10 to 14 pictures at most** (a comic page is several pictures), using the prompt recipe in `PICTURES.md`. Save each try as a new file (`p07-v1.png`, `p07-v2.png`) and point `image` in `book.json` at the current one.
-3. **Check each page alone:** character, props, setting, story facts, stray letters or numbers, and calm space where the caption goes. For a comic panel, then set each balloon's `tail` to the speaker's head.
+3. **Critique each picture** with the four steps in [`CRITIQUE.md`](./CRITIQUE.md): describe what is there, then check for conflicts inside the picture, against the pages beside it, and against the page's words. For a comic panel, then set each balloon's `tail` to the speaker's head.
 4. **Run the style check** from `STYLES.md` on the first pictures of the book, before drawing more. Tell the user the result.
 5. **Check all pages together.** Look at the sheet at phone size, earlier chapters included:
    ```bash
    python3 "<SKILL_DIR>/scripts/build_book.py" sheet <book-folder>/book.json -o <book-folder>/sheet.png
    ```
-   If two pages look alike at a glance, redraw one with a different idea, even if both are good. On comic pages, no balloon may cover a face or the point of its panel.
+   If two pages look alike at a glance, redraw one with a different idea, even if both are good. Then read the sheet in order for the opposite fault: a character, prop, or place that should have stayed the same and did not. On comic pages, no balloon may cover a face or the point of its panel.
 6. **Fix by editing first:** change the one wrong thing and keep the rest. Redraw only if the edit fails.
-7. **Show the batch** with the sheet, one line per page, and your honest notes. Mark pages `approved` only when the user approves them.
+7. **Show the batch** with the sheet, one line per page, and your honest notes, including every critique step that still fails. Mark pages `approved` only when the user approves them.
 
 Return to step 4 for the next chapter.
 
@@ -127,7 +131,7 @@ The story can change at any time, even after pages are drawn.
 
 1. Edit `story.md`, with the same checks as in step 2, and get the user's approval of the new text ✋.
 2. Run `sync`. It lists the pages added, changed, and removed, and sends changed pages back for another look.
-3. Look at each changed page with its new words. **Redraw only where the picture no longer fits**; a changed line often needs no new picture. Storyboard and draw the added pages, and run `check` again.
+3. Look at each changed page with its new words, and update `continuity.md`. **Redraw only where the picture no longer fits**; a changed line often needs no new picture. Storyboard and draw the added pages, and run `check` again.
 4. Tell the user which pages were redrawn, which kept their picture, and why. Then build again.
 
 ## Refresh a Finished Book

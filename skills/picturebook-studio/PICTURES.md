@@ -1,6 +1,6 @@
 # Picture Guide
 
-Consistency comes from the character sheet, the style sheet, and the style definition (see [`STYLES.md`](./STYLES.md)). **Everything else should vary.**
+Consistency comes from the character sheet, the style sheet, the style definition (see [`STYLES.md`](./STYLES.md)), and the continuity notes (see [`CRITIQUE.md`](./CRITIQUE.md)). **Everything else should vary.**
 
 ## Storyboard Fields
 
@@ -93,7 +93,7 @@ Only the first line is identical on every page. **Do not paste every character, 
 [STYLE BLOCK: the style's rendering. Identical every time.]
 Picture: [picture_idea, as a concrete scene]
 Camera: [shot], [angle]. [Where the subject sits in the frame.]
-In the scene: [only the characters and objects present, with their fixed descriptions, drawn as: STYLE_CHARACTERS]
+In the scene: [only the characters and objects present, with their fixed descriptions and each prop's state on this page, drawn as: STYLE_CHARACTERS]
 Action and feeling: [what the body is doing]
 Style device: [the one device chosen for this picture, in the style's own words; leave the line out for a plain picture]
 Light and color: [this page's light, within the chapter's color]
@@ -125,6 +125,7 @@ Sending the cover or a setting sheet with every page pulls every page toward its
 | Stray letters, numbers, or fake writing | Edit: replace that area with a plain surface |
 | An object appears too early in the story | Take it out of the prompt and references, then edit it away |
 | Character drifts | Regenerate from the character sheet, not from the last page |
+| A prop, a minor character, or a place changed between pages | Edit it back to its line in `continuity.md`; see [`CRITIQUE.md`](./CRITIQUE.md) for the full list |
 | The look is right but not the named style (a manga book that reads as a Western cartoon) | The character design is wrong for the style: redo the character sheet from part 2 of the style definition, then run the style check |
 | Balloons, letters, or panel borders drawn inside a comic panel | Edit them out; ask for "one single picture filling the frame", plain and unlettered |
 | Character always stands and faces the side | Name a body action: crouching, reaching, half out of frame |

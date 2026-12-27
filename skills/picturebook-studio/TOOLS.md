@@ -43,6 +43,7 @@ If references are ignored, repeat the full character description in each prompt 
 <book>/
 ├── story.md      the story: every chapter's full text and its pages. The only place words are edited
 ├── book.json     every page: words (copied from story.md), storyboard, current image, status
+├── continuity.md what must stay the same: minor characters, places, each prop's state per page
 ├── sheets/       approved character and setting sheets
 ├── art/          p07-v1.png, p07-v2.png … (never overwrite a version)
 └── out/          finished files
