@@ -1,6 +1,8 @@
 # Manga
 
-Black-and-white Japanese comics. **Form: comic** (panels and balloons). The script draws the balloons and letters; the pictures hold none. Pages read left to right in this tool.
+Black-and-white Japanese comics. **Form: comic** (panels and balloons). The script draws the balloons and letters; the pictures hold none.
+
+**Manga reads right to left.** Set `reads: right-to-left` in `story.md` unless the user asks for left to right. Then the first panel of each row sits on the right, and so does the first speaker's balloon. See [Reading Direction](#reading-direction).
 
 What makes a page read as manga is, in order: **how the characters are designed, how emotion is shown, and how clean the tone work is**. Ink and dot shading alone give a Western cartoon in black and white.
 
@@ -8,7 +10,22 @@ What makes a page read as manga is, in order: **how the characters are designed,
 
 `style_block`, word for word in every prompt:
 
-> Japanese manga illustration in black ink on pure white paper. Clean confident pen lines, thick on outer contours and thin on inner details. Shading is flat screentone: even dot patterns in two or three gray levels, with crisp edges. Large areas of solid black for hair, deep shadow, and night. Bright white paper left open. No color.
+> Japanese manga illustration in black ink on pure white paper. [LINE: the chosen variant's words, from Line Variants below.] Shading is flat screentone: even dot patterns with crisp edges. Bright white paper left open. No color.
+
+The line is not the same in all manga. **Choose a variant before the character sheet**, show it to the user with the style definition, and write its words into the `style_block`.
+
+### Line Variants
+
+| Variant | Suits | Words for `[LINE]` | Tone and black |
+| :--- | :--- | :--- | :--- |
+| **Soft** (shoujo, slice-of-life) | Quiet stories, friendship, school, feelings, small gestures | "Thin, delicate, even pen lines with a light touch and very little weight change. Fine separate strands in the hair." | One or two light tones, a lot of open white; solid black only for dark hair and night |
+| **Bold** (shounen) | Action, comedy, adventure, loud feelings | "Clean confident pen lines, thick on outer contours and thin on inner details, with sharp tapered ends." | Two or three tones; large areas of solid black for hair, deep shadow, and night |
+| **Heavy** (seinen, drama) | Dark, adult, or realistic stories | "Firm detailed pen lines with strong weight, textured hatching in the shadows, and closely observed backgrounds." | Dense tone and heavy black; white kept for light sources |
+
+Without a wish from the user, use **soft** for a quiet or sad story and **bold** for a funny or active one.
+
+- **Soft changes the characters too:** slimmer figures, larger and more detailed eyes with several highlights, smaller mouths. Add this to `style_characters`.
+- **Soft changes the devices too:** prefer flower and sparkle tones, a dropped background, and silent panels. Use speed lines, impact bursts, and the vein mark rarely.
 
 - Form is shown by **tone shapes and black areas**, with only a few hatch lines for texture or emphasis.
 - Fur, hair, and grass are **outlined in a few tufts** and filled with flat tone or solid black, not drawn strand by strand.
@@ -73,11 +90,24 @@ Look at the first panels at phone size. Redo before drawing more if any fails:
 1. The eyes are the largest and most detailed feature of each face.
 2. Gray areas are dot screentone with crisp edges, not paint or pencil.
 3. Each page has at least one area of solid black and one of open white.
-4. Lines vary in weight; outer contours are clearly heavier.
+4. The line matches the chosen variant: thin and even for soft, clearly heavier outer contours for bold, firm with hatching for heavy.
 5. About one panel in two or three uses a device from part 4, and the devices differ.
 6. At least one panel on most pages has a dropped background.
 7. No letters, balloons, or borders inside any picture.
 8. Next to the style sheet, the character is the same design.
+9. In a book read right to left, each page's first panel is at the top right, and figures look and move toward the left.
+
+## Reading Direction
+
+Japanese manga, and most translations of it, read right to left: the top-right panel first, then leftward, then down. Comics drawn in English in a manga style, and Korean webtoons, often read left to right. Ask only if the user has not said; right to left is the default for this style.
+
+With `reads: right-to-left`:
+
+- **Panels:** write them in reading order as always. The script places panel 1 of each row on the right.
+- **Balloons:** the first speaker's balloon sits higher or further **right** than the reply. A line without a place starts at the top right.
+- **Eye path:** figures look, walk, and point toward the **left**, where the next panel is. Speed lines trail to the right of a figure moving left.
+- **Pages:** the order of pages in the file does not change; on a phone the reader still swipes to the next page. In an EPUB the page turn is marked right to left.
+- **Tell the reader.** Put one line of narration in the first panel of the first page: "This book reads right to left."
 
 ## Chapters
 

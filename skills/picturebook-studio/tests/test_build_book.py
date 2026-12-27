@@ -500,6 +500,30 @@ class ComicCase(BookCase):
 
 
 class ComicLayoutTests(ComicCase):
+    def test_a_book_read_right_to_left_puts_the_first_panel_on_the_right(self):
+        book = self.write_comic(comic_page(count=2, grid="2"), style={"paper": "#ffffff"}, reads="right-to-left")
+        r = self.run_cli("check", book)
+        self.assertIn("Reads right to left", r.stdout)
+        self.run_cli("sheet", book, "-o", self.dir / "sheet.png", "--columns", "1")
+        with Image.open(self.dir / "sheet.png") as sheet:
+            page_ = sheet.convert("RGB").crop((12, 34, 252, 34 + 427))
+            w, h = page_.size
+            left, right = page_.getpixel((w // 4, h // 2)), page_.getpixel((3 * w // 4, h // 2))
+        self.assertGreater(left[0], right[0])  # panel 2 (the redder picture) is on the left, panel 1 on the right
+
+    def test_a_book_read_right_to_left_says_so_in_the_epub(self):
+        book = self.write_comic(comic_page(), reads="right-to-left")
+        r = self.run_cli("build", book, "--format", "pdf,epub", "-o", self.dir / "out")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with zipfile.ZipFile(next((self.dir / "out").glob("*.epub"))) as z:
+            opf = next(z.read(n).decode() for n in z.namelist() if n.endswith(".opf"))
+        self.assertIn('page-progression-direction="rtl"', opf)
+
+    def test_an_unknown_reading_direction_is_refused(self):
+        r = self.run_cli("check", self.write_comic(comic_page(), reads="sideways"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("reads must be", r.stdout + r.stderr)
+
     def test_builds_a_page_of_panels_in_every_format(self):
         book = self.write_comic(comic_page(), comic_page("c02", 3, grid="1/2"), comic_page("c03", 1))
         self.assertEqual(self.run_cli("check", book).returncode, 0)
