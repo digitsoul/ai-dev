@@ -2,6 +2,10 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.23.0
+- `picturebook-studio`: added a taste the user can turn on or off, asked once at the start and saved in `story.md`. The first one, *funny on the surface, sad underneath*, is the user's own guide, reorganized: a seed table, six rules with tests, voice, a split between words and pictures, and dials that keep it from becoming a formula. Three gates, checks that need a quoted line, the notes on finished books, and the list of objects already used come from `gemini-picturebook`. It is recommended on for teen and adult readers and off for kids, because it refuses the safe ending `STORY.md` asks for there. Reason: user request; the skill had general story checks and no taste of its own. Not tried on a real story yet.
+- Removed `gemini-picturebook`. Reason: user request. `picturebook-studio` now covers planning without drawing and drawing later, and one skill is easier to improve than two. Lost with it: running from a list of seeds in Google Drive with a single stop, and saving the book as a Google Doc. It stays in git history (last version: 1.22.0).
+
 ## 1.22.0
 - `picturebook-studio`: added three modes. `full` is the default and keeps its steps and order. `story` stops after the picture plan, with the look settled in words, and hands over the three book files and a zip. `draw` opens that zip, fills gaps, confirms the style, then draws and builds. `book.json` now records the style's name and what the user approved, and `continuity.md` holds each main character's full look and the whole definition of a mixed or custom style, so a new session does not have to guess. Reason: user request. The skill could already stop after the page text, but it handed over only `story.md`, which holds no style definition or picture plan. The build script is unchanged; planning without pictures and the zip round trip were tried on a three-page sample, not on a real book.
 

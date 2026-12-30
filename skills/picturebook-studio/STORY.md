@@ -31,6 +31,8 @@ Ask both at the start. They set how much the story may leave unsaid, as well as 
 
 Depth does not come from the reader's age or from length. It comes from the under-story.
 
+**With a taste on,** it adds its own seed, voice, and check to the stages below, and its rules for the ending replace the table's. See [`TASTE.md`](./TASTE.md).
+
 ## A. Material
 
 Read everything the user brought. Then ask **one open question, with no options offered**: what real moment, person, or feeling is behind this idea? A true detail from the user is worth more than anything invented. If they have none, say so and go on.

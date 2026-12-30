@@ -1,6 +1,6 @@
 ---
 name: picturebook-studio
-description: Turn a rough idea, a theme, or a finished story into a picture book, a chaptered illustrated story, or a comic or manga with panels and speech balloons, made for phones, for kids, teens, or adults. First builds a story with real depth together with the user (premise, outline, chapters, pages) and saves it as an editable story file, then draws it in a style the user picks (manga, watercolor, retro, or their own) from a full style definition, with varied pages, consistent characters, typeset text and balloons, and a finished PDF, HTML, or EPUB. Three modes: full (default), story (plan everything, draw nothing), and draw (draw a saved book folder or zip). Can also turn a captioned book into a comic, redraw only the pages a revision changed, and refresh a finished book whose pages look alike. Use when the user wants to write or create a picture book, storybook, illustrated story, comic, or manga, or says the pages of their book look too similar or do not look like the style they asked for.
+description: Turn a rough idea, a theme, or a finished story into a picture book, a chaptered illustrated story, or a comic or manga with panels and speech balloons, made for phones, for kids, teens, or adults. First builds a story with the user (premise, outline, chapters, pages), guided by a taste they can turn on or off, and saves it as an editable file, then draws it in a style the user picks (manga, watercolor, retro, or their own) from a full style definition, with varied pages, consistent characters, typeset text and balloons, and a finished PDF, HTML, or EPUB. Three modes: full (default), story (plan everything, draw nothing), and draw (draw a saved book folder or zip). Can also turn a captioned book into a comic, redraw only the pages a revision changed, and refresh a finished book whose pages look alike. Use when the user wants to write or create a picture book, storybook, illustrated story, comic, or manga, or says the pages of their book look too similar or do not look like the style they asked for.
 argument-hint: "[full | story | draw] [idea | story text or file | saved book folder, zip, or story.md | finished book to refresh]"
 ---
 # Picturebook Studio
@@ -22,6 +22,7 @@ This is the full mode. See [Modes](#modes) for planning without drawing, and for
 - **Words are typeset, never drawn.** Image models misspell, and every wording change would mean a new picture. That holds for captions and for a comic's balloons, boxes, and sound effects, which the script places. Only the cover title is drawn into the art.
 - **A style is more than its rendering.** Character design and the style's own devices decide whether a book reads as the style it claims. Follow the full definition in [`STYLES.md`](./STYLES.md).
 - **The user's words stay theirs.** Suggest at most a few precise edits to a finished story and apply only what they approve.
+- **Taste is a switch the user holds.** Say when one is on, and never apply it silently. See [`TASTE.md`](./TASTE.md).
 - **A tone the user sets is locked** (e.g., "slightly sad, slight hope"). Protect it in every later suggestion.
 - **Every picture either returns on purpose or looks clearly different.** See [`PICTURES.md`](./PICTURES.md).
 - **What should stay the same is checked, not assumed.** Describe each picture before judging it. See [`CRITIQUE.md`](./CRITIQUE.md).
@@ -50,7 +51,8 @@ Read what the user brought. Then ask only what changes the work, in one message,
 | Reader: **kids**, **teen** (middle to high school), or **adult** | Ask. For kids, also ask the age and whether it is read aloud |
 | Form: **picture book** (few words), **illustrated story** (chapters, every word printed, some text-only pages), or **comic** (panels and speech balloons) | Picture book for kids; suggest an illustrated story for teen and adult; comic when the look is manga or a comic. Manga reads right to left unless the user asks otherwise |
 | Length | Agreed at the outline, with page and picture counts |
-| Ending and tone | Propose one with the premise |
+| Taste: *funny on the surface, sad underneath*, its quiet setting, or off | On for teen and adult, off for kids. Word it as [`TASTE.md`](./TASTE.md) shows |
+| Ending and tone | The taste's, when one is on. Otherwise propose one with the premise |
 | Art style | Show the menu in [`STYLES.md`](./STYLES.md) with three marked as the best fit. The user picks, mixes, or describes their own. **Ask now**, since manga and comic looks set the form |
 | Format: PDF, HTML, EPUB, or several | PDF |
 
@@ -66,7 +68,7 @@ Create one folder per book. Read [`TOOLS.md`](./TOOLS.md) for its layout. Settle
 
 ## 2. Story ✋
 
-Read [`STORY.md`](./STORY.md) and follow its stages. Each ✋ is a stop:
+Read [`STORY.md`](./STORY.md) and follow its stages. **With a taste on, read [`TASTE.md`](./TASTE.md) and the taste's file too**, and follow what they change at each stage. Each ✋ is a stop:
 
 1. **Material:** ask for the real moment, person, or feeling behind the idea.
 2. **Under-story and premise ✋:** two or three premises, each with its question, want, need, cost, and returning image.
