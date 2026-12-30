@@ -1,7 +1,7 @@
 ---
 name: picturebook-studio
-description: Turn a rough idea, a theme, or a finished story into a picture book, a chaptered illustrated story, or a comic or manga with panels and speech balloons, made for phones, for kids, teens, or adults. First builds a story with real depth together with the user (premise, outline, chapters, pages) and saves it as an editable story file, then draws it in a style the user picks (manga, watercolor, retro, or their own) from a full style definition, with varied pages, consistent characters, typeset text and balloons, and a finished PDF, HTML, or EPUB. Can stop after the story, draw from a saved story later, turn a captioned book into a comic, redraw only the pages a revision changed, and refresh a finished book whose pages look alike. Use when the user wants to write or create a picture book, storybook, illustrated story, comic, or manga, or says the pages of their book look too similar or do not look like the style they asked for.
-argument-hint: "[idea | story text or file | saved story.md | finished book to refresh]"
+description: Turn a rough idea, a theme, or a finished story into a picture book, a chaptered illustrated story, or a comic or manga with panels and speech balloons, made for phones, for kids, teens, or adults. First builds a story with real depth together with the user (premise, outline, chapters, pages) and saves it as an editable story file, then draws it in a style the user picks (manga, watercolor, retro, or their own) from a full style definition, with varied pages, consistent characters, typeset text and balloons, and a finished PDF, HTML, or EPUB. Three modes: full (default), story (plan everything, draw nothing), and draw (draw a saved book folder or zip). Can also turn a captioned book into a comic, redraw only the pages a revision changed, and refresh a finished book whose pages look alike. Use when the user wants to write or create a picture book, storybook, illustrated story, comic, or manga, or says the pages of their book look too similar or do not look like the style they asked for.
+argument-hint: "[full | story | draw] [idea | story text or file | saved book folder, zip, or story.md | finished book to refresh]"
 ---
 # Picturebook Studio
 
@@ -11,6 +11,8 @@ Make a book with **a story worth reading without its pictures**, and pages that 
 [1. Start] ─▶ [2. Story ⟲] ─▶ [3. Look] ─▶ [4. Storyboard ⟲] ─▶ [5. Draw ⟲] ─▶ [6. Build]
                  ✋  └─▶ may stop here      ✋              ✋                   ✋      (4–5 repeat per chapter)
 ```
+
+This is the full mode. See [Modes](#modes) for planning without drawing, and for drawing a saved plan.
 
 ✋ = show the result and **stop until the user approves**. Never start the next chapter unasked.
 
@@ -27,6 +29,18 @@ Make a book with **a story worth reading without its pictures**, and pages that 
 - **Say what is wrong before the user finds it.** Report flaws and unchecked items plainly.
 - **Push back once**, with a reason and a stronger version of their idea, when a request would break something the book depends on. If they keep it, follow it fully.
 
+## Modes
+
+| Mode | Does | Ends with |
+| :--- | :--- | :--- |
+| **full** (default) | Steps 1 to 6 below | The finished book |
+| **story** | Steps 1 and 2, then the look in words and the picture plan. Draws nothing | A book folder ready to draw, also as a zip |
+| **draw** | Opens a saved book folder, confirms the style and open questions, draws, and builds | The finished book |
+
+- **Take the mode from the request:** the word `story`, `draw`, or `full` in front, or plain words such as "only the story, no pictures yet" or "draw this one". "Story about a lost robot" is an idea, not a mode. A saved book folder, zip, or `story.md` means **draw**, unless the user wants to change the story. Anything else is **full**.
+- **Say which mode you are in** in your first message, so the user can correct it.
+- **For story and draw, read [`MODES.md`](./MODES.md)** and follow it. It says which steps below apply.
+
 ## 1. Start
 
 Read what the user brought. Then ask only what changes the work, in one message, each with a recommended answer:
@@ -42,7 +56,7 @@ Read what the user brought. Then ask only what changes the work, in one message,
 
 - **Idea or theme:** build the story in step 2.
 - **Finished story:** keep the user's words and go to step 2's path for a finished story.
-- **Saved `story.md`:** read it, say in a few lines what it holds, and go to step 3.
+- **Saved book folder, zip, or `story.md`:** use draw mode in [`MODES.md`](./MODES.md).
 - **Finished book with dull or similar pages:** go to [Refresh a Finished Book](#refresh-a-finished-book).
 - **Finished captioned book that should be a comic, or the reverse:** follow "Changing the Form" in `STORY.md`. Say first how many pictures will be drawn again.
 
@@ -70,7 +84,7 @@ python3 "<SKILL_DIR>/scripts/build_book.py" sync <book-folder>/story.md
 
 Fix what it reports. State the page and picture counts, cover included.
 
-**The user may stop here.** Give them `story.md` and say that drawing can start from it at any time. Finish the whole story before any drawing.
+**The user may stop here.** Offer to plan the pictures too, without drawing them (story mode, from its step 2). Either way, hand over the book folder as [`MODES.md`](./MODES.md) describes. Finish the whole story before any drawing.
 
 ## 3. Look ✋
 
@@ -83,6 +97,8 @@ Read [`PICTURES.md`](./PICTURES.md). Then make, in order:
 5. **Continuity notes:** start `continuity.md` as [`CRITIQUE.md`](./CRITIQUE.md) describes: each main character's fixed points, one line for every other person, the layout of every place seen more than once, and any rule that holds for everyone.
 
 A rejected design is replaced, not kept beside the new one. Say so.
+
+Once the user approves the look, record it under `approvals` in `book.json`. Do the same for the picture plan in step 4.
 
 ## 4. Storyboard ✋
 

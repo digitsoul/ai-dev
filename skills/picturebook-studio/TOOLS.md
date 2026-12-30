@@ -44,12 +44,13 @@ If references are ignored, repeat the full character description in each prompt 
 ├── story.md      the story: every chapter's full text and its pages. The only place words are edited
 ├── book.json     every page: words (copied from story.md), storyboard, current image, status
 ├── continuity.md what must stay the same: minor characters, places, each prop's state per page
-├── sheets/       approved character and setting sheets
+├── references/   pictures the user gave, such as a sample of a style
+├── sheets/       approved character, style, and setting sheets
 ├── art/          p07-v1.png, p07-v2.png … (never overwrite a version)
 └── out/          finished files
 ```
 
-In a tool without lasting files, give the user `book.json` at the end of every session and ask for it back at the next one.
+In a tool without lasting files, give the user the whole folder as a zip at the end of every session, as [`MODES.md`](./MODES.md) describes, and ask for it back at the next one.
 
 ### `story.md`
 
@@ -148,7 +149,10 @@ For an **illustrated story**, `sync` also compares each chapter's pages with its
   "author": "",
   "language": "en",
   "style": { "caption_size": 18, "paper": "#f7f1e3", "ink": "#2b2118" },
+  "style_name": "oil",
   "style_block": "Oil painting with visible dry brush strokes and soft grain",
+  "style_characters": "Rounded, slightly worn figures with small dark eyes",
+  "approvals": { "look": true, "picture_plan": [1] },
   "chapters": { "1": "night blue, one warm lamp", "2": "first green" },
   "pages": [
     { "id": "p01", "layout": "cover", "image": "art/p01-v1.png", "status": "approved",
@@ -164,6 +168,8 @@ For an **illustrated story**, `sync` also compares each chapter's pages with its
 ```
 
 - `status`: `planned`, `drawn`, or `approved`. Only the user's approval sets `approved`.
+- `style_name`: the style's file name in `styles/`, or `mix` or `own`. For those two, write all five parts of the definition into `continuity.md`.
+- `approvals`: what the user approved before drawing. `look` is `true` or absent. `picture_plan` is `true` for the whole book, or a list of approved chapters. Set them only on the user's approval, and take one out when what it covers changes.
 - `alt`: one sentence describing the picture, for readers who cannot see it. Required on every page with a picture.
 - `caption`: the words on the page. `\n` forces a line break. On a `text` page, a blank line (`\n\n`) starts a new paragraph.
 - A `text` page needs only `id`, `layout`, `caption`, and `chapter`: it has no picture to draw, describe, or approve.

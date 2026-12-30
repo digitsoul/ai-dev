@@ -10,6 +10,8 @@ Write `continuity.md` in the book folder during the Look and Storyboard steps, b
 
 | Part | Contains |
 | :--- | :--- |
+| **Style** | Only for a mix or the user's own style: all five parts of its definition |
+| **Character looks** | For each main character, the full description used in prompts: age, build, face, hair, clothes, colors |
 | **Fixed points** | For each main character, the three things that must never change (hair shape, one garment, one mark) |
 | **Other people** | One line for everyone who appears, however small the part: age, build, hair, clothes. They drift the most |
 | **Places** | For every place seen more than once: what stands where, what is higher or lower, where people can be, and **what is never here**. Its state per page too: crowded or empty, clean or dusty |
