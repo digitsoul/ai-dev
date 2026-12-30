@@ -29,7 +29,7 @@ Run the build-plan workflow for the requested items with **no pauses for questio
 
 1. **Never ask the user.** Don't use question tools (Claude Code: `AskUserQuestion`), don't end a turn waiting for an answer, and don't word a status update as a question. When a sub-skill says **STOP**, **confirm**, **ask**, or **offer**, apply the [Gate Overrides](#gate-overrides): settle it with the Decision Protocol, log it, and carry on.
 2. **Only this skill's run is autonomous.** The overrides apply only to sub-skills this run invokes. When a user invokes `/plan-tasks`, `/implement-tasks`, `/implement-task`, `/project-context`, or `/security-check` directly, every gate still stops, as each skill says.
-3. **Deciding is not the same as overriding safety.** Some situations would need permission the user hasn't given or facts you can't get. Those are [Hard Stops](#hard-stops), not questions. Record the stop and keep going with whatever doesn't depend on it.
+3. **Deciding is not the same as overriding safety.** Some situations would need permission the user hasn't given or facts you can't get. Others are choices the plan left open that would be hard to undo. Both are [Hard Stops](#hard-stops), not questions. Record the stop and keep going with whatever doesn't depend on it.
 4. **Sub-skills stay in charge of their steps.** Follow their phases, storage rules, commit tags, single push (plus the [pre-deploy push](#before-a-production-deploy) when it applies), and Non-Negotiable Rules exactly. This skill only replaces *who answers the gates*.
 5. **Invoking this skill is the user's authorization** to merge each finished milestone into `<base>` locally and push `<base>` to the remote (the default `--ship merge`; see [Phase 3](#phase-3--test-commit-merge--push)). It doesn't wait for CI, so **local verification is the gate**: the full verification contract and the exit gate must pass, and security must not be `BLOCKED`, before merging. It also authorizes pushing the tested integration branch before a production deploy, but the deploy itself only when [`PLAN.md` names it](#before-a-production-deploy). It never authorizes force-pushes, rewriting pushed history (rebasing or resetting this run's own unpushed branches is fine), deleting branches other than the run's own integration and temp branches, or accepting security risks.
 
@@ -53,14 +53,15 @@ Don't ask about anything that can't be resolved. Pick the reading that best fits
 2. **Order** the queue topologically by each plan's `Blocked By` edges, using roadmap order for ties; for multiple projects, keep the order given.
 3. **Git & environment checks**: clean working tree (`git status --porcelain`), base branch detected, verification contract (`check` / `e2e` / `build`) found in `AGENTS.md`, remote reachable and `<base>` pushable (`git push --dry-run origin <base>`) for `--ship merge`, plus `gh` for `--ship pr`. If `<base>` is not the repository's default branch (compare as in `/implement-tasks` Phase 1), it's not a stop: note that work will land on `<base>` only and a PR is still needed to reach the default branch. Missing contract → not a stop: `/plan-tasks` adds the prefactor task its rules require. Unrelated uncommitted edits → [hard stop](#hard-stops) for the whole run (nothing has changed yet).
 4. **Resume detection**: an existing `feat/<slug>` branch or active task file means an interrupted run. Continue it (the `/implement-tasks` Phase 0 resume is approved by the protocol) rather than starting over.
-5. **Open the audit log** (see [Audit Log](#audit-log)) and write the run header: inputs as given, resolved queue, ship mode, base branch (plus `PR still needed: <base> → <default>` when they differ), start time, and the Phase 0 decisions.
+5. **Scan for open decisions**: check every queued milestone for [open decisions that are hard to undo](#open-decisions-that-are-hard-to-undo), so the user gets all of them in one report. Each milestone that needs one is a hard stop, and its dependents are skipped. If nothing is left to run, don't open a log; go straight to the [Run Report](#phase-4--run-report).
+6. **Open the audit log** (see [Audit Log](#audit-log)) and write the run header: inputs as given, resolved queue, ship mode, base branch (plus `PR still needed: <base> → <default>` when they differ), start time, and the Phase 0 decisions.
 
 ## Phase 1 — Plan the Milestone (`/plan-tasks`)
 
 - **Skip** when `docs/plans/<slug>/tasks/M<N>-tasks.md` exists with `Status: active` and still matches `PLAN.md#M<N>`. Log `reused task file`. If it's stale (for example the milestone was revised after it was written), re-plan and log why.
 - Otherwise run `/plan-tasks <plan> M<N>` with these gates answered by the protocol:
   - **Prerequisite check**: blocking milestone not `done` → this milestone is `skipped`. An unprovisioned `[manual → /setup-wizard]` item → hard stop for this milestone (generate the `/setup-wizard` script under `<scratch_dir>` so the user has it ready, but never run its manual steps).
-  - **Open decisions / risks**: settle each one through the protocol. A fuzzy UI or state machine noted as `Validate with /prototype` → choose the simplest option that fits the spec, and record that it wasn't prototype-validated as a `Revisit if` note.
+  - **Open decisions / risks**: one that is [hard to undo](#open-decisions-that-are-hard-to-undo) → hard stop for this milestone. Settle each of the others through the protocol. A fuzzy UI or state machine noted as `Validate with /prototype` → choose the simplest option that fits the spec, and record that it wasn't prototype-validated as a `Revisit if` note.
   - **Quiz Gate** (granularity, seams, edges, path): first re-check the DAG yourself (vertical slices, real blocking edges, hotspots serialized, acyclic), fix what the second pass finds, and write to the **Recommended** path.
 - Write the task file. Don't commit it yet: `/implement-tasks` Phase 2 commits it onto the integration branch, along with the audit log.
 
@@ -132,7 +133,7 @@ If the code changes after the deploy (a fix, or a merge from `origin/<base>`), r
 
 ## Decision Protocol
 
-Use this for **every** question a gate, a sub-skill, or your own uncertainty would otherwise put to the user. It isn't a formality: the second pass is where you catch a wrong first instinct.
+Use this for **every** question a gate, a sub-skill, or your own uncertainty would otherwise put to the user, except a [hard stop](#hard-stops). It isn't a formality: the second pass is where you catch a wrong first instinct.
 
 1. **Frame**: write the question and the realistic options (2–4), including the sub-skill's **Recommended** option if there is one.
 2. **First pass**: pick an option and give the reason in one or two sentences.
@@ -157,11 +158,36 @@ These aren't questions to settle. They're situations where continuing would need
 - A push to `<base>` refused by protection rules or permissions, or still non-fast-forward after 2 re-sync attempts.
 - An exit gate that needs a production deploy `PLAN.md` doesn't name, or a named deploy whose tested commit can't be pushed first.
 - Security verdict still `BLOCKED` after fixing (accepting risk belongs to the user).
+- An [open decision that is hard to undo](#open-decisions-that-are-hard-to-undo) and that the milestone needs.
 - Missing manual prerequisites, credentials, secrets, paid services, or access the agent can't provision.
 - Unrelated uncommitted changes in the working tree (stops the whole run before anything changes).
 - Anything that would need a force-push, history rewrite, deleting work you didn't create in this run, or changing repo settings or branch protection.
 - A merge conflict with `origin/<base>` that can't be resolved while keeping both sides' tested behavior.
 - A requested item that doesn't match any plan, milestone, or task.
+
+### Open Decisions That Are Hard to Undo
+
+Stop when all three are true:
+1. **It's open**: `PLAN.md` lists it as open, or the milestone needs a choice of stack, data store, login, hosting, or paid service that neither the plan nor the existing code settles.
+2. **The milestone needs it**: the work can't be finished without choosing.
+3. **It's hard to undo**: `PLAN.md` says so, or changing it later would mean migrating live data, breaking a public API or other people's integrations, moving users' accounts, paying to leave a vendor, or rewriting most of the milestone.
+
+Everything else still goes through the Decision Protocol, including one-way steps that carry out a decision the plan already made. If you find such a decision mid-milestone, stop there: keep the finished commits on `<integration-branch>` and merge nothing.
+
+Look for every such decision the milestone needs before you stop, not only the first. Write each one up so the user can decide without opening the code:
+
+```markdown
+### S01 · M4 · Which login provider should accounts use?
+- **Problem:** M4 adds accounts. `PLAN.md` lists the provider as open, and every M4 task depends on it.
+- **Why it's hard to undo:** user accounts and password hashes would live with the provider. Switching later means migrating every user, and some would have to reset their password.
+- **Options:** A) <option>: <main benefit, main cost> · B) <option>: <main benefit, main cost>
+- **Recommendation (not applied):** A, because <reason tied to the plan's limits>
+- **Affects:** M4 stopped; M5 skipped because it needs M4
+- **Next actions:**
+  1. Choose A or B, or <what would settle it, such as a price check or a `/prototype`>.
+  2. Record it: `/plan-project docs/plans/<slug>/PLAN.md` with "M4 login: A".
+  3. Resume: `/auto-deliver docs/plans/<slug>/PLAN.md M4..M5`.
+```
 
 ## Audit Log
 
@@ -186,7 +212,7 @@ These aren't questions to settle. They're situations where continuing would need
 - **Revisit if:** the user meant to re-open `admin` M2.
 
 ## Hard stops
-- *(none | milestone · reason · what would unblock it)*
+- *(none | milestone · reason · what would unblock it; for an open decision, the full S01 write-up shown under Hard Stops)*
 ```
 
 ## Phase 4 — Run Report
@@ -194,8 +220,9 @@ These aren't questions to settle. They're situations where continuing would need
 At the end of the run (or once nothing runnable is left), finish the log's **Outcome** and report:
 1. A table: item → status (`delivered` / `pushed-branch-only` / `pr-open` / `local` / `stopped` / `skipped`) → merge SHA on `<base>` (or branch / PR URL), plus the verification result at that SHA. If `<base>` is not the default branch, say so directly above the table: `delivered` means merged into `<base>`, and a PR `<base>` → `<default>` is still needed.
 2. **Review first**: low-confidence or one-way decisions (IDs and one-line summaries, linked to the log).
-3. Anything `ready to deploy` (commit, target, and command), hard stops, each with what would unblock it, and any Revise-mode proposals for `/plan-project`.
-4. Decision counts, the audit log link, and exactly **one** next command (for example `/auto-deliver M4`, `/lessons-learned M3`, or `/setup-wizard` for a blocked prerequisite).
+3. **Decisions needed from you**: the full write-up of each [open decision that is hard to undo](#open-decisions-that-are-hard-to-undo) (problem, why it's hard to undo, options, recommendation, what it affects, next actions). Put it in the report itself, not only in the log.
+4. Anything `ready to deploy` (commit, target, and command), other hard stops, each with what would unblock it, and any Revise-mode proposals for `/plan-project`.
+5. Decision counts, the audit log link (if one was opened), and exactly **one** next command (for example `/auto-deliver M4`, `/lessons-learned M3`, `/setup-wizard` for a blocked prerequisite, or `/plan-project <PLAN.md>` to record a decision).
 
 ## Harness Notes
 
