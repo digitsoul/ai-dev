@@ -71,7 +71,7 @@ Before planning, detect an interrupted run for the same task file:
    ```
 3. Initialize `<scratch_dir>/runs/<run-id>/progress.md` (ephemeral — never commit) tracking base/integration branches, originating milestone (`<plan-path>#M<N>`, if any), mode, exploration notes path, and each task's status (`pending` | `in_progress` | `merged` | `blocked` | `failed`), worktree path, commit SHA, and test summary. Update on every transition. Keep a **Friction** section: one line per gate rejection or user correction, task split/redo, `CRITICAL` review or security finding, CI auto-fix attempt, or resume (input for `/lessons-learned`).
 4. **Plan & Task File Tracking**:
-   - If the task-DAG file lives in the repo (`docs/plans/<slug>/tasks/M<N>-tasks.md` or `docs/tasks/<slug>.md`) and is not yet committed, commit it onto `<integration-branch>`.
+   - If the task-DAG file lives in the repo (`docs/plans/<slug>/tasks/M<N>-tasks.md` or `docs/tasks/<slug>.md`) and is not yet committed, commit it onto `<integration-branch>`. Don't start Phase 3 until it's committed: the plan goes on record before the first code commit.
    - If `Source` references a repo-tracked build plan (`docs/plans/<slug>/PLAN.md#M<N>`), update `M<N>`'s status to `in_progress` in both the Roadmap table and Milestone section on `<integration-branch>` and commit it cleanly (so no worker edits `PLAN.md`).
 
 ## Phase 3 — DAG Frontier Execution Loop
@@ -94,7 +94,7 @@ Repeat until all tasks are `merged` (or skipped/aborted):
      ```bash
      git worktree remove --force "${WORKTREE_DIR}" && git branch -d "<integration-branch>--<tid>"
      ```
-   - **Record progress in git**: check that the commit title names every task it contains (amend it now if not, before its SHA is recorded), then set the merged task(s) to `done (<sha>)` in the task file and commit it on `<integration-branch>` (`chore(M<N>): mark T<NN> done`; batch all tasks merged in the same wave into one commit). Only the orchestrator edits the task file.
+   - **Record progress in git**: check that the commit title names every task it contains (amend it now if not, before its SHA is recorded), then set the merged task(s) to `done (<sha>)` in the task file and commit it on `<integration-branch>` (`chore(M<N>): mark T<NN> done`; batch all tasks merged in the same wave into one commit). Only the orchestrator edits the task file. Tick an acceptance criterion only after its check has been run and passed; leave any other unticked, with the reason beside it, for the Phase 4 Spec Axis to resolve.
    - Update `progress.md` and dispatch newly unblocked frontier tasks.
 5. **Failure Handling**: Never merge failing code. Allow at most one targeted recovery message to the same worker (see [Harness Notes](#harness-notes)); if still blocked, mark `failed`/`blocked`, pause dependents, and ask the user.
 
