@@ -44,6 +44,7 @@ If references are ignored, repeat the full character description in each prompt 
 ├── story.md      the story: every chapter's full text and its pages. The only place words are edited
 ├── book.json     every page: words (copied from story.md), storyboard, current image, status
 ├── continuity.md what must stay the same: minor characters, places, each prop's state per page
+├── taste.md      only when the user's taste for this book is their own; see TASTE.md
 ├── references/   pictures the user gave, such as a sample of a style
 ├── sheets/       approved character, style, and setting sheets
 ├── art/          p07-v1.png, p07-v2.png … (never overwrite a version)
@@ -61,6 +62,7 @@ author:
 language: en
 reader: adult
 form: illustrated story
+taste: off
 tone: slightly sad, slight hope
 ---
 
@@ -91,6 +93,7 @@ The next paragraph.
 > Sees: the street goes dark, one window at a time.
 ```
 
+- **`taste`** is `funny-sad`, `funny-sad, quiet`, `own`, or `off`; see [`TASTE.md`](./TASTE.md). It stays in `story.md` and is not copied.
 - **`# Chapter N: Title`** starts a chapter. A book without chapters uses one `# Story` heading. Every line that starts with `# ` is read as a chapter, so use that only for chapters.
 - **The full text** is everything between the chapter heading and its first `## ` heading. Anything before the first chapter (under-story, outline) and any other `## ` section inside a chapter, such as `## Notes`, is for people and is not copied.
 - **`## Pages`** holds the chapter's pages, each under **`### <id>`**. Ids are yours to choose, must be unique, and must not change once a page is drawn. Use `p…` for picture pages and `t…` for text pages.

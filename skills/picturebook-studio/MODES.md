@@ -22,7 +22,7 @@ First make sure the files hold every decision:
 
 | File | Holds |
 | :--- | :--- |
-| `story.md` | All words, under-story, tone, reader, form |
+| `story.md` | All words, under-story, taste, tone, reader, form |
 | `book.json` | Style name, style block, character rules, chapter colors, picture plan, and `approvals` (see [`TOOLS.md`](./TOOLS.md)) |
 | `continuity.md` | Character looks, places, props, rules, and the full style definition when it is a mix or the user's own |
 | `references/` | Pictures the user gave, each with a line in `continuity.md` saying what it is for |
@@ -56,7 +56,7 @@ The same steps save a book that is partly drawn: the zip then holds `sheets/` an
    | Chapters or pages | Finish the story first, with step 2 of `SKILL.md` |
    | An approval | Show that part and get it approved ✋ |
 
-3. **Confirm in one message ✋:** what the book is (title, reader, form, tone, style, pages, pictures), what was missing or changed, and only the questions still open, each with a recommended answer: keep the style, the file format, and how the pictures will be made. Do not reopen the story or an approved plan.
+3. **Confirm in one message ✋:** what the book is (title, reader, form, taste, tone, style, pages, pictures), what was missing or changed, and only the questions still open, each with a recommended answer: keep the style, the file format, and how the pictures will be made. Do not reopen the story or an approved plan. If `story.md` names a taste, read it as [`TASTE.md`](./TASTE.md) says, since it also guides the pictures.
 4. **Draw the sheets ✋:** run the two-page test if this environment is new to the book. Then draw the character sheet, the style sheet, and the setting sheets as step 3 describes, from the saved descriptions. Where an approved sheet differs from the words, correct the words in `continuity.md`.
 5. **Draw and build:** steps 5 and 6. Where step 5 returns to step 4 for the next chapter, go straight on to drawing it once the user agrees, since its plan is approved. If a planned picture does not work when drawn, propose another and update the plan.
 
