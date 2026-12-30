@@ -12,9 +12,11 @@ Write `continuity.md` in the book folder during the Look and Storyboard steps, b
 | :--- | :--- |
 | **Fixed points** | For each main character, the three things that must never change (hair shape, one garment, one mark) |
 | **Other people** | One line for everyone who appears, however small the part: age, build, hair, clothes. They drift the most |
-| **Places** | One line for every place seen more than once: walls, window, the furniture that identifies it |
-| **Props** | Each prop's look, and its **state on every page** where it appears: full or empty, whole or broken, held or dropped, present or gone |
-| **Gradual changes** | Anything that fades, drains, grows, or ages across the book, with its stage on each page |
+| **Places** | For every place seen more than once: what stands where, what is higher or lower, where people can be, and **what is never here**. Its state per page too: crowded or empty, clean or dusty |
+| **Who is where** | For each page, who is present and where, including anyone who should still be there in the background |
+| **Rules for everyone** | Anything true of all figures, such as "every guest wears a full mask". It holds for the smallest figure at the back |
+| **Props** | Each prop's look, with the parts that get lost counted and placed ("three slats, post to post, no armrests"), and its **state on every page** where it appears: full or empty, whole or broken, held or dropped, present or gone |
+| **Gradual changes** | Anything that fades, drains, burns down, or ages across the book, with its stage on each page in words that can be seen ("half height", not "lower") |
 | **Planned returns** | Which pages repeat an earlier picture, which one, and what changes |
 
 Update it when the story or storyboard changes. Use it in every prompt: give the fixed descriptions of what is on the page, and the prop states for that page.
@@ -27,7 +29,7 @@ Run all four steps on every picture. For a comic, run them on each panel, and st
 
 Write what is actually in the picture, **without looking at the storyboard**:
 
-- Each figure: age, build, hair, face, clothes, colors.
+- Each figure: age, build, hair, face, clothes, colors. Include the small ones in the background: zoom in.
 - Each hand: what it holds, and how many fingers show.
 - Each prop: where it is and what state it is in.
 - Any letters, numbers, or writing-like marks.
@@ -50,6 +52,7 @@ Compare this description with the one before, the one after once it exists, and 
 - **Main characters:** same age, build, face, hair, and clothes, unless the story changes them.
 - **Other people and places:** match their line in `continuity.md`.
 - **Props:** same shape, color, and size; in the state listed for this page. Nothing eaten, broken, or lost has come back.
+- **Presence:** nobody is somewhere they have not reached yet, nobody has vanished, and a crowded place is still crowded, unless the story says so.
 - **Time and light:** day stays day unless the story moves it.
 - **Gradual changes:** each page is further along than the one before. It never steps backward.
 - **Planned returns:** the view, distance, and layout match the earlier page, except for what was meant to change.
@@ -69,6 +72,24 @@ Compare this description with the one before, the one after once it exists, and 
 - **Check the fixed picture again**, from step 1.
 - **Tell the user what is still wrong**, page by page, when showing the batch. Never report a page as fine when a step failed.
 
+## Sweep
+
+One fault usually means more of the same kind, because the same prompt words or reference caused it. When a check or the user finds one:
+
+1. **Name the kind, not the page:** "the bench loses its backrest", not "p31 is wrong".
+2. **List every page** that shares that prop, place, person, or angle, using `continuity.md`.
+3. **Look at each one**, side by side with `sheet --images`, then at full size.
+4. **Fix the cause** in `continuity.md` and the prompt wording, then edit all the faulty pages in one round.
+5. **Tell the user** the kind, the pages checked, and the pages fixed.
+
+## Before Release
+
+The checks above go page by page. Before building the final file, go **line by line through `continuity.md`** instead: take one prop, place, person, or rule, and follow it through the whole book. Then check:
+
+- Each page's words sit on its own picture, with no two swapped, and no words cover the point of the art.
+- Every picture edited since the last look was opened at full size.
+- `check` reports nothing.
+
 ## Errors Seen in Finished Books
 
 Check for these by name.
@@ -85,3 +106,9 @@ Check for these by name.
 | The words and the picture disagree | "The logo appeared" over a blank screen |
 | A quoted sign is drawn blank | A strike sign and a note, both quoted in the text, shown empty and in plain view |
 | Paired features swap sides | Two differently colored antenna tips changed places |
+| A prop loses a part | A bench lost its backrest; a staircase gained a handrail |
+| A row breaks | Footlights stopped behind the figures in front of them |
+| Someone is on the wrong side or level | A character sat down in the pit before the page where they walk down to it |
+| A full place empties | A ballroom full of dancers stood empty in a later wide view |
+| A rule fails in the background | Tiny dancers at the back had bare faces at a masked ball |
+| A fix breaks something else | A page redrawn to change one detail came back with a new wall and door |

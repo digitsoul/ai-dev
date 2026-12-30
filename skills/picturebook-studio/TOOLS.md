@@ -93,10 +93,22 @@ The next paragraph.
 - **`# Chapter N: Title`** starts a chapter. A book without chapters uses one `# Story` heading. Every line that starts with `# ` is read as a chapter, so use that only for chapters.
 - **The full text** is everything between the chapter heading and its first `## ` heading. Anything before the first chapter (under-story, outline) and any other `## ` section inside a chapter, such as `## Notes`, is for people and is not copied.
 - **`## Pages`** holds the chapter's pages, each under **`### <id>`**. Ids are yours to choose, must be unique, and must not change once a page is drawn. Use `p…` for picture pages and `t…` for text pages.
-- **A layout in brackets** sets the page's layout. Name it for `text` and `wordless` pages; elsewhere leave it out, so the storyboard can choose between `full`, `panel`, and `spot`.
+- **A layout in brackets** sets the page's layout. Name it for `text`, `wordless`, and `divider` pages; elsewhere leave it out, so the storyboard can choose between `full`, `panel`, and `spot`.
 - **Lines starting with `>`** say what changes visibly on the page. They are saved as `sees` and never printed.
 - Everything else under a page is its words. A line break is kept on a picture page; on a `text` page a blank line starts a new paragraph.
 - The cover has no words and is not listed. `sync` adds one to a new book.
+
+**A divider page** opens a chapter or closes the book. One line is a title. With two or more, the first is a small line, the second the title, and the rest a summary:
+
+```markdown
+### d02 (divider)
+Chapter 2
+The Dark Street
+Every window goes out but one.
+
+### end (divider)
+The End
+```
 
 **A comic page** is a script of numbered panels. Each panel says what is seen, then who says what:
 
@@ -155,6 +167,7 @@ For an **illustrated story**, `sync` also compares each chapter's pages with its
 - `alt`: one sentence describing the picture, for readers who cannot see it. Required on every page with a picture.
 - `caption`: the words on the page. `\n` forces a line break. On a `text` page, a blank line (`\n\n`) starts a new paragraph.
 - A `text` page needs only `id`, `layout`, `caption`, and `chapter`: it has no picture to draw, describe, or approve.
+- A `divider` page also has no picture or approval of its own. Set `"thumb": "p07"` to show that page's current picture on it; it follows every later fix to p07. Its words are part of the page image, and an illustrated story's word check skips them.
 - `returns`: only on planned returns, see [`PICTURES.md`](./PICTURES.md).
 - `style.font`: optional path to a font file, relative to `book.json`. Leave it out unless the user wants a particular font. See [Fonts](#fonts).
 - `reads`: `left-to-right` (default) or `right-to-left`, set in the header of `story.md` and copied by `sync`. Right to left is the default for manga: panel 1 of each row is placed on the right, a balloon without a place starts at the top right, and an EPUB turns its pages right to left. The words themselves still run left to right.
@@ -192,6 +205,12 @@ For an **illustrated story**, `sync` also compares each chapter's pages with its
 
 ```bash
 python3 "<SKILL_DIR>/scripts/build_book.py" --help
+```
+
+**Page numbers are not ids.** The cover, text pages, and dividers all count, so page 45 of the file is rarely `p45`. `pages` lists each number with its id and words, and `sheet` prints both. Find the id this way before changing a page the user named by number.
+
+```bash
+python3 "<SKILL_DIR>/scripts/build_book.py" pages <book-folder>/book.json
 ```
 
 Needs Python with Pillow. With `reportlab` installed, PDF captions stay sharp and selectable; without it they become part of the page image.

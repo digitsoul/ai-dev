@@ -67,8 +67,9 @@ Pages are 9:16. Mix layouts by what the page needs, not in a fixed pattern.
 | `cover` | Front or back cover, title drawn in the art | 9:16 |
 | `text` | A page of story text in an illustrated story, about 130 words in paragraphs | No picture |
 | `comic` | A page of 1 to 4 panels with balloons | One picture per panel, in the shape `check` names |
+| `divider` | Opens a chapter, or closes the book with "The End" | No picture of its own; `thumb` shows another page's picture |
 
-A `text` page has no storyboard fields, picture, or `alt`. `check` compares the picture pages on either side of it as neighbors.
+A `text` or `divider` page has no storyboard fields, picture, or `alt`. `check` compares the picture pages on either side of it as neighbors.
 
 ## Comic Panels
 
@@ -103,7 +104,9 @@ All surfaces are plain and unlettered. Vertical 9:16.
 
 For a **comic panel**, end with the panel's own shape and space instead: `One single picture filling the frame. Open plain space at the [top left] for a speech balloon. All surfaces plain and unlettered. [Shape from check, such as 4:3].`
 
-- **Say what is there, not what is missing.** "An empty black sky", not "no stars". Naming a thing often makes it appear.
+- **Say what is there, not what is missing.** "An empty black sky", not "no stars". Naming a thing often makes it appear. If something unwanted still comes back, exclude it by name **on that page only** ("the staircase has no handrail"), and keep the full list of what never belongs in `continuity.md`, where it is checked and not drawn.
+- **Rows and repeats:** a row of candles, posts, or windows tends to break where a figure stands in front of it. Ask for "one unbroken row from the left edge to the right edge, passing behind the figures".
+- **Give positions as a viewer could measure them:** "the mask floats a hand's width above her head", not "a high mask". For a person's own side, write "her left, on the right of the picture when she faces us".
 - **Describe a style by its qualities** (loose ink, dry brush, soft grain), not by a living artist's name.
 
 ## Reference Images
@@ -112,11 +115,18 @@ For a **comic panel**, end with the panel's own shape and space instead: `One si
 | :--- | :--- |
 | Character sheet | Every page where the character appears |
 | Style sheet | Every picture. Say: "Match the drawing style, line, and shading of this sheet. Use a new composition." |
-| Setting sheet | Only pages set there |
+| Setting sheet | Every page set there, since words alone do not hold a room's layout. Say: "Same place, same layout. New camera position." If the first approved picture of the place differs from the sheet, correct the sheet to match it |
 | Cover, or one approved page | For style only. Say: "Match the painting style and colors. Use a new composition." |
 | The earlier page | Only for a planned return. Say what stays and what changes |
 
 Sending the cover or a setting sheet with every page pulls every page toward its composition.
+
+## Editing a Picture
+
+- **Send the current picture and name one change:** "Change only [the thing]. Keep everything else exactly the same."
+- **The rest is not guaranteed to stay.** Put the old and new version side by side with `sheet --images old.png new.png`, then open both at full size and look for what else moved.
+- **Dust, smoke, weather, light, and texture** are edited by the image tool. Shapes painted on with code look pasted on.
+- **Code may** crop, resize, or clean a small flat smudge. **Mirror a picture only if nothing in it has a side:** no lettering, no one-sided pocket, scar, or ear, and no fixed place such as stairs on the left.
 
 ## Common Failures
 
@@ -128,6 +138,8 @@ Sending the cover or a setting sheet with every page pulls every page toward its
 | A prop, a minor character, or a place changed between pages | Edit it back to its line in `continuity.md`; see [`CRITIQUE.md`](./CRITIQUE.md) for the full list |
 | The look is right but not the named style (a manga book that reads as a Western cartoon) | The character design is wrong for the style: redo the character sheet from part 2 of the style definition, then run the style check |
 | Balloons, letters, or panel borders drawn inside a comic panel | Edit them out; ask for "one single picture filling the frame", plain and unlettered |
+| A gap in a row that should be unbroken | Edit it in, and check every page with that row |
+| Furniture, people, or walls the place does not have | Edit them away; check the place's "never here" list on its other pages |
 | Character always stands and faces the side | Name a body action: crouching, reaching, half out of frame |
 | Caption sits on busy art | Edit that area calmer, move `text_area`, or use `panel` |
 | Page is good but resembles another | Redraw with a new idea |

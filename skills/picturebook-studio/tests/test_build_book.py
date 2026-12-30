@@ -80,6 +80,12 @@ class CheckTests(BookCase):
         self.assertEqual(r.returncode, 1)
         self.assertRegex(r.stdout, r'p02: caption takes \d+ lines, "full" holds 5')
 
+    def test_reports_a_page_marked_drawn_without_a_picture(self):
+        pages = sample_pages()
+        pages[1]["art"] = pages[1].pop("image")  # the wrong key
+        r = self.run_cli("check", self.write_book(pages))
+        self.assertIn('p02: marked approved, but "image" names no picture', r.stdout)
+
     def test_missing_book_is_an_error(self):
         r = self.run_cli("check", self.dir / "nope.json")
         self.assertEqual(r.returncode, 1)
@@ -122,7 +128,64 @@ class BuildTests(BookCase):
         self.assertIn("p03: needs alt", r.stderr)
 
 
+class DividerTests(BookCase):
+    def divided(self, **fields):
+        pages = sample_pages()
+        pages.insert(1, {"id": "d1", "layout": "divider", "chapter": 1, "thumb": "p02",
+                         "caption": "Chapter 1\nThe Box\nShe had not meant to keep the lamp.", **fields})
+        return pages + [{"id": "end", "layout": "divider", "chapter": 2, "caption": "The End"}]
+
+    def test_needs_no_picture_or_approval_and_builds_in_every_format(self):
+        book = self.write_book(self.divided())
+        r = self.run_cli("check", book)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = self.run_cli("build", book, "--format", "pdf,html,epub", "-o", self.dir / "out")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('alt="Chapter 1 The Box She had not meant to keep the lamp."',
+                      (self.dir / "out/pip-and-the-lamp.html").read_text(encoding="utf-8"))
+
+    def test_picture_follows_the_page_it_names(self):
+        book = self.write_book(self.divided())
+        centre = []
+        for color in ((200, 30, 30), (30, 30, 200)):
+            Image.new("RGB", (1080, 1920), color).save(self.dir / "art/p02.png")
+            self.assertEqual(self.run_cli("sheet", book, "-o", self.dir / "s.png").returncode, 0)
+            with Image.open(self.dir / "s.png") as s:
+                centre.append(s.getpixel((12 + 252 + 120, 12 + 22 + 213)))
+        self.assertGreater(centre[0][0], 150)
+        self.assertGreater(centre[1][2], 150)
+
+    def test_names_what_is_wrong(self):
+        for fields, message in (({"thumb": "p99"}, 'thumb must name a page with a picture, not "p99"'),
+                                ({"caption": ""}, "d1: no text"),
+                                ({"caption": "One\nTwo\n" + "word " * 120}, "do not fit on a divider")):
+            r = self.run_cli("check", self.write_book(self.divided(**fields)))
+            self.assertIn(message, r.stdout)
+
+    def test_words_on_a_divider_are_not_missing_from_or_added_to_the_story(self):
+        (self.dir / "story.md").write_text(
+            "---\ntitle: T\nform: illustrated story\n---\n# Chapter 1: Box\nShe kept it.\n\n## Pages\n"
+            "### d1 (divider)\nChapter 1\nBox\n\n### p02\nShe kept it.\n", encoding="utf-8")
+        r = self.run_cli("sync", self.dir / "story.md")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("status", self.book()["pages"][1])
+
+
 class SheetTests(BookCase):
+    def test_pages_lists_numbers_ids_and_words(self):
+        r = self.run_cli("pages", self.write_book())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("  2  p02  full  Still there?", r.stdout.splitlines())
+
+    def test_a_caption_on_busy_art_is_pointed_to_the_calm_side(self):
+        book = self.write_book()
+        art = Image.new("RGB", (1080, 1920), "#ebe1cd")
+        for y in range(0, 700, 14):
+            art.paste("#1e140a", (0, y, 1080, y + 7))
+        art.save(self.dir / "art/p02.png")
+        r = self.run_cli("sheet", book, "-o", self.dir / "s.png")
+        self.assertIn('p02: art behind the caption is busy, so a soft shade was added; the bottom is calm', r.stdout)
+
     def test_sheet_of_a_book(self):
         r = self.run_cli("sheet", self.write_book(), "-o", self.dir / "sheet.png")
         self.assertEqual(r.returncode, 0, r.stderr)
