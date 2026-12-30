@@ -99,6 +99,7 @@ Split a chapter into pages only after its text is approved. For each page, recor
 - **Swipe:** on a phone every swipe is a page turn. Does the page leave a question, and does the next one answer or twist it? Give a reveal its own page.
 - **Picture book:** take each page's line from the full text, **shortened but not rewritten**. Cut what the picture will show (colors, clothes, "she looked sad"). Keep what it cannot show: sounds, thoughts, time, names.
 - **Illustrated story:** break the full text at natural pauses and change nothing. Every word lands on a page. Put a picture at least **every second page**, and place pictures where something visible changes.
+- **Chapters in a longer book** may open with a divider page and the book may close with "The End" (format in [`TOOLS.md`](./TOOLS.md)). Do not repeat the chapter's name on the page after its divider.
 - Each chapter needs its own color mood and at least one page unlike any other in the book.
 
 ### Comic Pages

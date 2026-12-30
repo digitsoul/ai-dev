@@ -4,6 +4,7 @@
   build_book.py sync story.md [book.json] [--dry-run] [--remove]  copy the story's words into book.json, list changes
   build_book.py check book.json                     find look-alike pages and captions that do not fit
   build_book.py sheet book.json -o sheet.png        all drawn pages side by side, with captions
+  build_book.py pages book.json                     which page of the finished file is which id
   build_book.py sheet --images a.png b.png -o s.png the same for loose images (e.g. a finished book)
   build_book.py build book.json --format pdf,html,epub -o out/ [--draft] [--only p03,p04]
 
@@ -38,7 +39,9 @@ LEADING = 1.4
 LIGHT, DARK = "#fff8ec", "#2b2118"
 MIN_CONTRAST = 4.5
 MIN_CAPTION = 16
-LAYOUTS = {"cover": 0, "wordless": 0, "full": 5, "spot": 6, "panel": 11, "text": None, "comic": 0}  # most caption lines
+LAYOUTS = {"cover": 0, "wordless": 0, "full": 5, "spot": 6, "panel": 11, "text": None, "comic": 0,
+           "divider": 0}  # most caption lines
+THUMB = 264  # room for the picture on a divider page, in points, with the gap below it
 MARGIN, GUTTER, BORDER = 10, 6, 1.5  # a comic page: edge of the page, gap between panels, panel outline
 MAX_PANELS, MIN_PANEL = 4, 70  # panels on a page, and the least height of one in points
 FONTS = Path(__file__).resolve().parent.parent / "fonts"
@@ -424,7 +427,7 @@ def sync_story(header, chapters, book, remove=False):
                 page["chapter"] = chapter["number"]
             if sp["sees"]:
                 page["sees"] = sp["sees"]
-            if page["layout"] == "text":
+            if page["layout"] in ("text", "divider"):
                 page.pop("status", None)
             pages.append(page)
     pages += [p for p in old[first:] if p.get("layout") == "cover"]  # a back cover stays last
@@ -449,10 +452,11 @@ def coverage_problems(chapters):
     """In an illustrated story every word of a chapter's full text is printed, in order, and nothing is added."""
     out = []
     words = lambda text: [t for t in tokens(text) if t != " "]
+    printed = lambda c: " ".join(p["caption"] for p in c["pages"] if p["layout"] != "divider")
     for chapter in chapters:
         if not chapter["pages"]:
             continue
-        full, paged = words(chapter["full"]), words(" ".join(p["caption"] for p in chapter["pages"]))
+        full, paged = words(chapter["full"]), words(printed(chapter))
         cjk = any(is_cjk(c) for c in chapter["full"])
         show = lambda toks: ("" if cjk else " ").join(toks[:12]) + (" …" if len(toks) > 12 else "")
         for op, a, b, c, d in difflib.SequenceMatcher(None, full, paged, autojunk=False).get_opcodes():
@@ -527,13 +531,13 @@ def wrap(book, text, width, measure=None):
     return lines
 
 
-def balanced(book, text):
+def balanced(book, text, measure=None):
     """Wrap to the fewest lines, then narrow the column so no line is left with one lonely word."""
     full = W - 2 * SIDE
-    best = wrap(book, text, full)
+    best = wrap(book, text, full, measure)
     for width in range(full - 8, full // 2, -8):
         try:
-            lines = wrap(book, text, width)
+            lines = wrap(book, text, width, measure)
         except BookError:
             break
         if len(lines) > len(best):
@@ -725,10 +729,10 @@ def caption_problem(book, page):
         return "; ".join(comic_problems(book, page)) or None
     if page.get("text_area", "top") not in AREAS:
         return f'unknown text_area "{page["text_area"]}" (use {", ".join(AREAS)})'
-    if not capacity(book, layout):
+    if not capacity(book, layout) and layout != "divider":
         return f'layout "{layout}" cannot carry a caption' if text else None
     if not text:
-        return "no text" if layout == "text" else 'no caption: write one, or use the layout "wordless"'
+        return "no text" if layout in ("text", "divider") else 'no caption: write one, or use the layout "wordless"'
     if any(unicodedata.bidirectional(c) in ("R", "AL") or any(a <= ord(c) <= b for a, b in COMPLEX) for c in text):
         return "this script needs letter shaping that this tool does not do"
     bad = missing_glyphs(book, text)
@@ -738,6 +742,8 @@ def caption_problem(book, page):
                     "(such as Noto Serif or Noto Sans for it), or put a font file in the book folder and set style.font")
         return f'the font has no {" ".join(bad[:12])}: set style.font to a font file that covers this language'
     try:
+        if layout == "divider":
+            return divider_parts(book, page)[2]
         n = len(page_lines(book, page))
     except BookError as e:
         return str(e)
@@ -748,6 +754,33 @@ def caption_problem(book, page):
         hint = 'use "panel" or shorten it' if layout != "panel" else "shorten it or split the page"
         return f'caption takes {n} lines, "{layout}" holds {LAYOUTS[layout]}: {hint}'
     return None
+
+
+def divider_parts(book, page):
+    """(rows as (text, size, y), thumbnail box or None, problem or None) of a chapter divider or closing page.
+    One line of words is a title; two are a small line and a title; anything after that is a summary."""
+    lines, base = page["caption"].split("\n"), book["style"]["caption_size"]
+    small, title, rest = ("", lines[0], "") if len(lines) == 1 else (lines[0], lines[1], "\n".join(lines[2:]))
+    source = next((p for p in book["pages"] if p["id"] == page.get("thumb")), None)
+    if page.get("thumb") and (source is None or source["layout"] in ("text", "divider")):
+        return [], None, f'thumb must name a page with a picture, not "{page["thumb"]}"'
+    parts = []
+    for text, size, gap in ((small, base * 0.8, 10), (title, base * 1.7, 24), (rest, base, 0)):
+        font = ImageFont.truetype(str(book["_font"]), round(size * 10), index=book["_face"])
+        parts.append(([(t, size) for t in balanced(book, text, font)] if text else [], gap if text else 0))
+    height = sum(len(rows) * rows[0][1] * LEADING + gap for rows, gap in parts if rows)
+    thumb = THUMB if source else 0
+    if height + thumb > H - 2 * EDGE:
+        return [], None, "the words do not fit on a divider: shorten the title or the summary"
+    y, out, box = (H - height - thumb) / 2, [], None
+    for n, (rows, gap) in enumerate(parts):
+        if n == 2 and source:  # the picture sits between the title and the summary
+            box, y = ((W - THUMB) / 2, y, THUMB, THUMB - 24), y + THUMB
+        for text, size in rows:
+            out.append((text, size, y + size * LEADING / 2))
+            y += size * LEADING
+        y += gap
+    return out, box, None
 
 
 # ---------- picture variety ----------
@@ -761,7 +794,7 @@ def variety_problems(pages):
     for p in pages:
         if p["layout"] == "comic":
             story += [{**x, "id": f"{p['id']} panel {n}", "_panel": True} for n, x in enumerate(p.get("panels") or [], 1)]
-        elif p["layout"] not in ("cover", "text"):
+        elif p["layout"] not in ("cover", "text", "divider"):
             story.append(p)
     for p in story:
         lacking_ = [k for k in ("picture_idea", "subject", "place", "shot", "angle") if not val(p, k)]
@@ -863,18 +896,25 @@ def compose(book, page, notes):
         return Image.new("RGB", size, paper), lines, EDGE, style["ink"], True
     if layout == "comic":
         return compose_comic(book, page, notes), [], 0, style["ink"], False
+    if layout == "divider":
+        return compose_divider(book, page, notes), [], 0, style["ink"], False
     art = open_art(book, page["id"], page["image"])
     height = len(lines) * style["caption_size"] * LEADING
     if layout in ("cover", "wordless", "full"):
         bg = cover_fit(art, *size, page["id"], notes)
         if not lines:
             return bg, [], 0, LIGHT, False
-        top = {"top": EDGE, "middle": (H - height) / 2, "bottom": H - EDGE - height}[page.get("text_area", "top")]
-        box = tuple(round(v * PX) for v in (SIDE, top - 4, W - SIDE, top + height + 4))
+        tops = {"top": EDGE, "middle": (H - height) / 2, "bottom": H - EDGE - height}
+        area = page.get("text_area", "top")
+        behind = lambda y: tuple(round(v * PX) for v in (SIDE, y - 4, W - SIDE, y + height + 4))
+        top, box = tops[area], behind(tops[area])
         ink = max((LIGHT, DARK), key=lambda c: worst_contrast(bg, box, c))
         if worst_contrast(bg, box, ink) < MIN_CONTRAST:
+            calm = [a for a in ("top", "bottom", "middle") if a != area and
+                    max(worst_contrast(bg, behind(tops[a]), c) for c in (LIGHT, DARK)) >= MIN_CONTRAST]
             notes.append(f"{page['id']}: art behind the caption is busy, so a soft shade was added; "
-                         "calmer art there would look better")
+                         + (f'the {calm[0]} is calm, so try "text_area": "{calm[0]}"' if calm else
+                            "calmer art there would look better"))
             mask = Image.new("L", size, 0)
             ImageDraw.Draw(mask).rectangle((0, box[1] - 30, size[0], box[3] + 30), fill=255)
             mask = mask.filter(ImageFilter.GaussianBlur(36))
@@ -905,6 +945,29 @@ def open_art(book, name, image):
         return Image.open(path).convert("RGB")
     except OSError as e:
         raise BookError(f"{name}: cannot open {path}: {e}")
+
+
+def compose_divider(book, page, notes):
+    """A chapter divider or closing page as one image. Its picture is read from the page it names, so it is never stale."""
+    style = book["style"]
+    bg, (rows, box, _) = Image.new("RGB", (W * PX, H * PX), rgb(style["paper"])), divider_parts(book, page)
+    draw = ImageDraw.Draw(bg)
+    if box:
+        source = next(p for p in book["pages"] if p["id"] == page["thumb"])
+        if drawn(source):
+            art = compose_comic(book, source, []) if source["layout"] == "comic" else \
+                open_art(book, source["id"], source["image"])
+            x, y, w, h = (round(v * PX) for v in box)
+            art.thumbnail((w, h), Image.LANCZOS)
+            x, y = x + (w - art.width) // 2, y + (h - art.height) // 2
+            bg.paste(art, (x, y))
+            draw.rectangle((x, y, x + art.width - 1, y + art.height - 1), outline=rgb(style["ink"]), width=PX)
+        else:
+            notes.append(f"{page['id']}: its picture is missing, because {source['id']} is not drawn yet")
+    for text, size, y in rows:
+        font = ImageFont.truetype(str(book["_font"]), round(size * PX), index=book["_face"])
+        draw.text((W * PX / 2, y * PX), text, font=font, fill=rgb(style["ink"]), anchor="mm")
+    return bg
 
 
 def compose_comic(book, page, notes):
@@ -1001,14 +1064,14 @@ def page_alt(page):
     """One description of the page for readers who cannot see it."""
     if page["layout"] == "comic":
         return " ".join(f"{str(x.get('alt') or '').strip()} {spoken(x)}".strip() for x in page["panels"]).strip()
-    return page.get("alt", "")
+    return " ".join(page["caption"].split()) if page["layout"] == "divider" else page.get("alt", "")
 
 
 def drawn(page):
     """Does this page have everything it needs to be put on a sheet?"""
     if page["layout"] == "comic":
         return bool(page.get("panels")) and all(x.get("image") for x in page["panels"])
-    return bool(page.get("image")) or page["layout"] == "text"
+    return bool(page.get("image")) or page["layout"] in ("text", "divider")
 
 
 def baselines(book, lines, top):
@@ -1191,6 +1254,8 @@ def cmd_check(args):
         why = caption_problem(book, p)
         if why:
             problems.append(f"{p['id']}: {why}")
+        if p.get("status") in ("drawn", "approved") and not drawn(p):
+            problems.append(f"{p['id']}: marked {p['status']}, but \"image\" names no picture")
     for p in problems:
         print("-", p)
     for line in panel_shapes(book):
@@ -1200,6 +1265,13 @@ def cmd_check(args):
     done = sum(p.get("status") == "approved" for p in book["pages"])
     print(f"{len(book['pages'])} pages, {done} approved, {len(problems)} thing(s) to look at")
     return 1 if problems else 0
+
+
+def cmd_pages(args):
+    for n, p in enumerate(load(args.book)["pages"], 1):
+        words = p["caption"] or " ".join(spoken(x) for x in p.get("panels") or [])
+        print(f"{n:>3}  {p['id']}  {p['layout']}  {' '.join(words.split())[:60]}".rstrip())
+    return 0
 
 
 def cmd_sync(args):
@@ -1261,7 +1333,8 @@ def cmd_sheet(args):
             why = drawn(p) and caption_problem(book, p)
             if why:
                 raise BookError(f"{p['id']}: {why}")
-        items = [(p["id"], flat(book, compose(book, p, notes))) for p in book["pages"] if drawn(p)]
+        items = [(f"{n}: {p['id']}", flat(book, compose(book, p, notes)))
+                 for n, p in enumerate(book["pages"], 1) if drawn(p)]
         if not items:
             raise BookError("no page has an image yet")
         print("\n".join("- " + n for n in notes))
@@ -1287,7 +1360,7 @@ def cmd_build(args):
         why = caption_problem(book, p)
         if why:
             problems.append(f"{p['id']}: {why}")
-        if p["layout"] == "text":  # no picture to draw, describe, or approve
+        if p["layout"] in ("text", "divider"):  # no picture to draw, describe, or approve
             continue
         if p["layout"] == "comic":
             for n, x in enumerate(p.get("panels") or [], 1):
@@ -1331,6 +1404,9 @@ def main():
     s.add_argument("--columns", type=int, default=5)
     s.add_argument("-o", "--out", default="sheet.png")
     s.set_defaults(run=cmd_sheet)
+    g = sub.add_parser("pages", help="list each page's number in the finished file, its id, and its words")
+    g.add_argument("book")
+    g.set_defaults(run=cmd_pages)
     y = sub.add_parser("sync", help="copy the words from story.md into book.json and list what changed")
     y.add_argument("story")
     y.add_argument("book", nargs="?", help="default: book.json beside the story")

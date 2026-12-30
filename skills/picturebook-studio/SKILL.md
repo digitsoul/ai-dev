@@ -23,6 +23,7 @@ Make a book with **a story worth reading without its pictures**, and pages that 
 - **A tone the user sets is locked** (e.g., "slightly sad, slight hope"). Protect it in every later suggestion.
 - **Every picture either returns on purpose or looks clearly different.** See [`PICTURES.md`](./PICTURES.md).
 - **What should stay the same is checked, not assumed.** Describe each picture before judging it. See [`CRITIQUE.md`](./CRITIQUE.md).
+- **A fault found once is looked for everywhere.** Whoever finds it, name its kind and check every page that shares the prop, place, or person before fixing any. See "Sweep" in [`CRITIQUE.md`](./CRITIQUE.md).
 - **Say what is wrong before the user finds it.** Report flaws and unchecked items plainly.
 - **Push back once**, with a reason and a stronger version of their idea, when a request would break something the book depends on. If they keep it, follow it fully.
 
@@ -78,8 +79,8 @@ Read [`PICTURES.md`](./PICTURES.md). Then make, in order:
 1. **Style definition:** write out the chosen style's five parts using [`STYLES.md`](./STYLES.md) (rendering, character design, camera, devices, never), show them, and give each chapter a color mood. If the user is unsure, offer the same scene painted in two or three styles.
 2. **Character sheet:** designed **by the style's character rules**, with front, side, and back views, expressions, *active* poses, costume, and props. Expect the first try to miss. Ask which way to move it: more cartoon, more painterly, cuter, more worn.
 3. **Style sheet:** the one reference image `STYLES.md` describes, sent with every picture for style.
-4. **Setting sheet**, only for places that appear on several pages.
-5. **Continuity notes:** start `continuity.md` as [`CRITIQUE.md`](./CRITIQUE.md) describes: each main character's fixed points, and one line for every other person and every place seen more than once.
+4. **Setting sheet**, only for places that appear on several pages: the empty place from two or three viewpoints, so its layout can be matched without copying one view.
+5. **Continuity notes:** start `continuity.md` as [`CRITIQUE.md`](./CRITIQUE.md) describes: each main character's fixed points, one line for every other person, the layout of every place seen more than once, and any rule that holds for everyone.
 
 A rejected design is replaced, not kept beside the new one. Say so.
 
@@ -93,7 +94,7 @@ python3 "<SKILL_DIR>/scripts/build_book.py" check <book-folder>/book.json
 
 Fix every look-alike it reports: find another picture, or mark the page as a planned return and say what has changed. A clean check is necessary, not sufficient. Read the list of picture ideas and ask whether a reader would be curious to swipe on.
 
-Add to `continuity.md` each prop's state on every page where it appears, the stages of anything that changes gradually, and the planned returns.
+Add to `continuity.md` each prop's state on every page where it appears, who is where on each page, the stages of anything that changes gradually, and the planned returns.
 
 Show the user a table: page, caption, picture in one line, layout, and "returns on purpose: *what changed*" where it applies. Mark the pages that leave the literal scene. If a cheap rough sketch of the pages is possible, show that too.
 
@@ -110,18 +111,21 @@ Show the user a table: page, caption, picture in one line, layout, and "returns 
    python3 "<SKILL_DIR>/scripts/build_book.py" sheet <book-folder>/book.json -o <book-folder>/sheet.png
    ```
    If two pages look alike at a glance, redraw one with a different idea, even if both are good. Then read the sheet in order for the opposite fault: a character, prop, or place that should have stayed the same and did not. On comic pages, no balloon may cover a face or the point of its panel.
-6. **Fix by editing first:** change the one wrong thing and keep the rest. Redraw only if the edit fails.
+6. **Fix by editing first**, as "Editing a Picture" in `PICTURES.md` describes. Redraw only if the edit fails.
 7. **Show the batch** with the sheet, one line per page, and your honest notes, including every critique step that still fails. Mark pages `approved` only when the user approves them.
+8. **When the user names a fault**, run `pages` if they gave a page number, since the number in the file is not the id. Then sweep for the same kind of fault, and show every page fixed in one round.
 
 Return to step 4 for the next chapter.
 
 ## 6. Build
 
+First do the "Before Release" pass in [`CRITIQUE.md`](./CRITIQUE.md).
+
 ```bash
 python3 "<SKILL_DIR>/scripts/build_book.py" build <book-folder>/book.json --format pdf -o <book-folder>/out
 ```
 
-It refuses missing or unapproved pages, and captions that do not fit or contain characters the font lacks. Act on its notes about cropped, soft, or busy pictures. Then **open the result and look at every page**: right order, right captions, nothing important cropped.
+It refuses missing or unapproved pages, and captions that do not fit or contain characters the font lacks. Act on its notes about cropped, soft, or busy pictures until none are left, or tell the user which stay and why. Then **open the result and look at every page**: right order, right captions, nothing important cropped.
 
 Deliver the file itself in the same message, with its page count. Offer to redo any single page, or to add another format. Both reuse the existing pictures.
 
