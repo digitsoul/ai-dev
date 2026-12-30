@@ -2,6 +2,10 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.21.0
+- `plan-project`: the stack and architecture are now checked against a list of areas, and count as settled only if the user stated or approved them or the existing code already works that way. When they aren't settled, the skill asks about limits, compares 2–3 complete stacks, and draws the architecture with the user; for `M1`–`M2` they can no longer be recorded as assumptions. Every proposal is stress-tested before drafting, `PLAN.md` records who made each decision and whether it is hard to undo, and the approval gate asks about the stack directly. Reason: user request. A read of the skill found that one line covered all of this, with no definition of "settled". Not tried on a real project yet.
+- `auto-deliver`: an open decision that is hard to undo now stops the milestone. The run report gives the problem, why it is hard to undo, the options with a recommendation, and the next actions. Reason: user request; the skill settled every open decision itself, so it could have chosen a stack the user never saw. Not tried on a real run yet.
+
 ## 1.20.0
 The source project is private, so the evidence is described without names or links.
 - `implement-tasks`: the task file is committed before the first code commit, and an acceptance criterion is ticked only after its check has been run and passed. Evidence: in runs through `auto-deliver`, the task files for three milestones were written after their code, and one criterion that said nothing else had to change was ticked although three tests fail in that case. One feedback entry covering three milestones; the ticking half rests on one of them.

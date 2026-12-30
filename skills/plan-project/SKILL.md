@@ -8,7 +8,7 @@ argument-hint: "[spec paths | URLs | PLAN.md to revise]"
 Synthesize a completed product, design, and technical discussion—and/or referenced files, prototypes, and external docs—into a living **Spec & Milestone Build Plan** (`docs/plans/<slug>/PLAN.md`), or revise an existing plan mid-project. Each milestone is sized for one `/plan-tasks` → `/implement-tasks` cycle.
 
 ```text
-Inputs (Chat / Files / URLs / Prototypes / Existing Plan) ──▶ [1. Intake & Readiness Triage] ──▶ [2. Spec & Milestones] ──▶ [3. Approval Gate] ──▶ [4. Write Plan]
+Inputs (Chat / Files / URLs / Prototypes / Existing Plan) ──▶ [1. Intake, Triage, Stack & Stress Test] ──▶ [2. Spec & Milestones] ──▶ [3. Approval Gate] ──▶ [4. Write Plan]
 ```
 
 ## Canonical Storage & Truth Rules
@@ -47,12 +47,14 @@ Enforce this 4-tier source-of-truth hierarchy across `/prototype`, `/plan-projec
 ### Readiness Triage (Be Explicit — Never Silently Fill Gaps)
 Evaluate whether the gathered inputs settle three core pillars:
 1. **Product goal & core user journeys** (problem, users, core flows)
-2. **Architecture & technical direction** (stack, core data/API boundaries, integrations—at least settled enough for `M1`–`M2`)
+2. **Stack & architecture**: every area `M1`–`M2` need is settled, checked against the list in [`STACK-AND-ARCHITECTURE.md`](./STACK-AND-ARCHITECTURE.md). Read that file now.
 3. **Scope boundary** (what is in for this build vs. explicitly out of scope)
 
+**Settled** means the user stated it, the user approved it, or the existing code already works that way. Anything an agent suggested and the user never answered is only *proposed*.
+
 Act transparently based on maturity:
-- **Ready** *(all three pillars settled)*: Synthesize directly and proceed to Step 2 → Approval Gate. Do **not** re-interview on settled questions.
-- **Partial** *(1–3 specific blocking gaps or source contradictions)*: **Explicitly list what is missing or conflicting** (with exact source references), explain why it matters, and ask the user whether to resolve each item now (via a focused [brainstorm interview](#requirements-interview-brainstorm) scoped to those items) or record it as an explicit assumption/open decision before drafting.
+- **Ready** *(all three pillars settled)*: Run the [stress test](#stack-architecture--stress-test), then proceed to Step 2 → Approval Gate. Do **not** re-interview on settled questions.
+- **Partial** *(1–3 specific blocking gaps or source contradictions)*: **Explicitly list what is missing or conflicting** (with exact source references), explain why it matters, and ask the user whether to resolve each item now (via a focused [brainstorm interview](#requirements-interview-brainstorm) scoped to those items) or record it as an explicit assumption/open decision before drafting. **Exception:** a stack or architecture gap that `M1`–`M2` need can't become an assumption; [decide it with the user](#stack-architecture--stress-test).
 - **Too raw** *(major fundamentals undecided, e.g., a bare one-line idea with no spec/discussion)*: **STOP.** Do **not** fabricate a spec and do **not** silently switch into an interview. Explicitly tell the user which pillars are missing and offer: (a) a [brainstorm interview](#requirements-interview-brainstorm) now *(Recommended)*, (b) pointing to existing spec files/docs, or (c) clarifying informally here.
 - **Prototype Trigger (`/prototype`)**: If a risky UI layout, complex user flow, or non-trivial state machine/data model is still fuzzy on paper, explicitly recommend running **`/prototype`** (Logic or UI branch) before locking the spec—or, if it belongs to a later milestone (`M3+`), record `Validate with /prototype before starting` under that milestone's `Risks & open decisions`.
 
@@ -62,7 +64,14 @@ Act transparently based on maturity:
 When the user accepts an interview:
 1. **Invoke `/brainstorm`**, scoped to the missing pillars/gaps. Pass along what is already settled so it is not reopened.
 2. **If `brainstorm` is not installed**, interview directly: work in rounds of about 4 numbered questions, each with your recommended answer, asking only what does not depend on another open question. Look up facts yourself, leave decisions to the user, show a sketch when a question is visual, and point out contradictions and edge cases as you find them. Continue until nothing that would change the plan is open, then summarize and ask the user to confirm.
-3. **Return here**: once the user confirms the brief, re-run Readiness Triage on the enriched inputs and continue to Step 2. Never jump straight to writing the plan.
+3. **Return here**: once the user confirms the brief, re-run Readiness Triage on the enriched inputs and continue below. Never jump straight to writing the plan.
+
+### Stack, Architecture & Stress Test
+Follow [`STACK-AND-ARCHITECTURE.md`](./STACK-AND-ARCHITECTURE.md), after any product gaps are closed:
+1. **Decide together** *(only if a stack or architecture area needed now isn't settled)*: ask about limits, compare 2–3 complete stacks with a recommendation, then draw the chosen architecture and walk one user journey through it.
+2. **Stress-test the whole proposal** *(always, even when the user arrived with everything settled)*: check that spec, stack, and architecture fit together, and report only real problems, each with a fix.
+
+Continue to Step 2 once the user has answered both.
 
 ## 2. Draft Spec & Vertical Milestones
 
@@ -97,13 +106,16 @@ When the user accepts an interview:
 ## 3. Approval Gate (Wait for Confirmation)
 
 Present concisely:
-1. **Product & Technical Spec Summary**: Sources, Problem, Solution, Key Decisions, Primary Testing Seams, Out of Scope.
-2. **Milestone Overview Table**: `Milestone`, `Title`, `Status`, `Blocked By`, `Manual Prereqs`, `Demoable Output`.
-3. **Mermaid `flowchart LR`** showing milestone dependencies.
-4. **Target File Path**: Canonical `docs/plans/<slug>/PLAN.md` committed in the repo (or `<scratch_dir>/plans/<slug>/PLAN.md` if no repo exists yet).
+1. **Product & Technical Spec Summary**: Sources, Problem, Solution, Primary Testing Seams, Out of Scope.
+2. **Stack & Architecture**: the decision table and architecture diagram from the template. Below them, list separately the **agent's picks** and any **open decisions that are hard to undo**.
+3. **Milestone Overview Table**: `Milestone`, `Title`, `Status`, `Blocked By`, `Manual Prereqs`, `Demoable Output`.
+4. **Mermaid `flowchart LR`** showing milestone dependencies.
+5. **Target File Path**: Canonical `docs/plans/<slug>/PLAN.md` committed in the repo (or `<scratch_dir>/plans/<slug>/PLAN.md` if no repo exists yet).
 
 Confirm with the user:
 - **Spec, sources & testing seams** accurate and complete?
+- **Stack & architecture**: is this what you want to build on, including each of the agent's picks?
+- **Open, hard-to-undo decisions** *(if any)*: decide now, or leave open? `/auto-deliver` stops at a milestone that needs one.
 - **Milestone granularity & ordering** (split, merge, or reorder any milestones?)
 - **Prerequisites & target path** correct?
 - **Production deploys**: name each milestone marked `Deploys to production: Yes` and its target. Approving it lets `/auto-deliver` deploy it without asking again.
@@ -132,7 +144,16 @@ Write the plan to the approved path using this canonical template (keep `### M<N
 1. As a <actor>, I want <capability>, so that <benefit>.
 
 ### Architecture & Key Decisions
-- <settled architectural, domain, UX, or stack decision + brief rationale>
+| Decision | Choice | Why | Rejected | Decided by | Hard to undo? |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| <stack, architecture, domain, or UX decision> | <choice + major version> | <brief reason> | <option, or —> | `User` \| `Existing code` \| `Agent's pick` | Yes / No |
+
+```mermaid
+flowchart LR
+  Client["<client>"] --> Service["<service>"] --> Store[("<data store>")]
+```
+
+- **Who owns what:** <component> — <responsibility and the data it owns>
 - *(Inline concise schema / API contract / state machine ONLY when prose is ambiguous; note if validated via `/prototype`. Avoid volatile file paths or code dumps.)*
 
 ### Testing Strategy & Seams
@@ -178,7 +199,7 @@ flowchart LR
   - **Automated tests:** <key happy-path, edge, and negative scenarios>
   - **Exit gate / demo check:** <concrete verification step(s) proving the milestone is shippable>
 - **Security considerations:** None *(or assets · trust boundaries · abuse cases—required when the milestone touches auth, data, payments, secrets, or untrusted input)*
-- **Risks & open decisions:** None *(or decisions/assumptions to resolve—e.g. via `/prototype`—before `/plan-tasks` starts this milestone)*
+- **Risks & open decisions:** None *(or decisions/assumptions to resolve—e.g. via `/prototype`—before `/plan-tasks` starts this milestone; for an open decision, add `hard to undo: yes — <why>` or `hard to undo: no`)*
 - **Delivery record:** *(populated by `/implement-tasks` on completion: branch/commit summary + verification result + friction summary; lessons in `docs/lessons/M<N>.md` via `/lessons-learned`)*
 
 ---
