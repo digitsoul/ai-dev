@@ -2,6 +2,10 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.20.0
+The source project is private, so the evidence is described without names or links.
+- `implement-tasks`: the task file is committed before the first code commit, and an acceptance criterion is ticked only after its check has been run and passed. Evidence: in runs through `auto-deliver`, the task files for three milestones were written after their code, and one criterion that said nothing else had to change was ticked although three tests fail in that case. One feedback entry covering three milestones; the ticking half rests on one of them.
+
 ## 1.19.0
 - `picturebook-studio`: a fault found once is now looked for on every page that shares the prop, place, or person, and a "Before Release" pass follows each line of `continuity.md` through the whole book. The notes gained who is where, rules that hold for everyone, and what a place never contains; editing a picture has its own section. Evidence: the user's lessons from one 87-page book that took several rounds of fixes for recurring faults (a bench losing its backrest, broken rows of candles, bare faces at a masked ball, an emptied ballroom). One book, applied at the user's request as an exception to the two-milestone rule. Not tried on generated art yet.
 - `picturebook-studio`: the build script gained a `divider` layout for chapter openings and "The End", whose picture is read from the page it names; a `pages` command that lists file page numbers beside ids; a hint naming the calm side when a caption sits on busy art; and a report of pages marked drawn or approved without a picture. Evidence: the same lessons ask for dividers whose pictures stay current and for a page-number table, and a test book with its picture under the key `art` passed `check`. Seven new tests.
