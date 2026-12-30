@@ -2,6 +2,9 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.24.0
+- `picturebook-studio`: when the taste is off, the skill now offers two or three others made for the story's topic, once, each with how it feels and how it ends. A picked one becomes a short `taste.md` for that book; "none" ends the matter. Reason: user request; with the taste off, the skill said nothing more about it, so a kids' story would have had no taste at all. Not tried on a real story yet.
+
 ## 1.23.0
 - `picturebook-studio`: added a taste the user can turn on or off, asked once at the start and saved in `story.md`. The first one, *funny on the surface, sad underneath*, is the user's own guide, reorganized: a seed table, six rules with tests, voice, a split between words and pictures, and dials that keep it from becoming a formula. Three gates, checks that need a quoted line, the notes on finished books, and the list of objects already used come from `gemini-picturebook`. It is recommended on for teen and adult readers and off for kids, because it refuses the safe ending `STORY.md` asks for there. Reason: user request; the skill had general story checks and no taste of its own. Not tried on a real story yet.
 - Removed `gemini-picturebook`. Reason: user request. `picturebook-studio` now covers planning without drawing and drawing later, and one skill is easier to improve than two. Lost with it: running from a list of seeds in Google Drive with a single stop, and saving the book as a Google Doc. It stays in git history (last version: 1.22.0).

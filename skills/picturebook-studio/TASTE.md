@@ -6,7 +6,7 @@ A **taste** says what kind of story to aim for: how it is funny, what it is sad 
 | :--- | :--- | :--- |
 | `funny-sad` | Funny on the surface, sad underneath; the ending rescues no one | [`tastes/funny-sad.md`](./tastes/funny-sad.md) |
 | `own` | The user's own, for this book | `taste.md` in the book folder |
-| `off` | The general checks in `STORY.md` only | |
+| `off` | No taste: the general checks in `STORY.md` only, after [one offer of others that fit](#when-it-is-off) | |
 
 The setting is one line in the header of `story.md`, so it travels with the book: `taste: funny-sad`, `taste: funny-sad, quiet`, `taste: own`, or `taste: off`.
 
@@ -25,6 +25,21 @@ Put it in the first message with the other choices, as one line with your recomm
 | Drawing a saved book | What `story.md` says. If it says nothing, off |
 
 If they answer the other questions and skip this one, use what you recommended and say so once. Never ask again in the same book.
+
+### When It Is Off
+
+A story with no taste drifts toward the usual one. So when the taste is off, **offer two or three others made for this topic, once**, each in one line: a name, how it feels, and how it ends. For a bear who cannot sleep, age 4:
+
+> **No taste is set.** These could suit this story. Pick one, mix them, describe your own, or say **none**:
+> 1. **Cozy and ceremonious** *(my pick)*: tiny worries handled like state business. Ends warm, with one worry still awake.
+> 2. **Quiet wonder:** few words and a very big night. Ends on something small he notices.
+> 3. **The joke that grows:** one wrong idea, repeated until it is enormous. Ends on a twist.
+
+- **Make them from the topic, reader, and mood the user gave,** and make them differ in feeling and in ending. Do not copy these three.
+- **When:** in the first message, if you recommend off and the topic is known. If the user turns the taste off in their reply, put the offer above the premises and write each premise in a different one, so it costs no extra stop.
+- **If they pick one,** write a short `taste.md` in the book folder and set `taste: own`: the brief, the tone line, four or five rules, the voice, what breaks it, and two or three gates. Show it in a few lines with the next step. A short taste has no seed, so premises keep the five under-story parts.
+- **If they say none or do not answer,** keep `taste: off` and go on. Do not remind them again.
+- **Skip the offer** for a finished story and in draw mode.
 
 ## What It Changes
 
