@@ -2,6 +2,11 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.25.0
+The source project is described without names or links.
+- `implement-tasks`, `auto-deliver`: a milestone can't ship until `/security-check` has run, and the delivery record states its verdict and the commit it covered. Evidence: two milestones in a row were merged without the check, and no record said so. Both skills refused to ship only on a `BLOCKED` verdict, so a check that never ran got through. Run afterwards, the check passed with one low warning.
+- `implement-tasks`: each ticked acceptance criterion names the test or command that proved it, or says `by eye`. Evidence: in one milestone all criteria were ticked at once, before the last browser run had ended, and two had been checked only by eye. This adds to the 1.20.0 rule, which the run may not have had installed.
+
 ## 1.24.0
 - `picturebook-studio`: when the taste is off, the skill now offers two or three others made for the story's topic, once, each with how it feels and how it ends. A picked one becomes a short `taste.md` for that book; "none" ends the matter. Reason: user request; with the taste off, the skill said nothing more about it, so a kids' story would have had no taste at all. Not tried on a real story yet.
 
