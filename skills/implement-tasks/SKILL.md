@@ -94,7 +94,7 @@ Repeat until all tasks are `merged` (or skipped/aborted):
      ```bash
      git worktree remove --force "${WORKTREE_DIR}" && git branch -d "<integration-branch>--<tid>"
      ```
-   - **Record progress in git**: check that the commit title names every task it contains (amend it now if not, before its SHA is recorded), then set the merged task(s) to `done (<sha>)` in the task file and commit it on `<integration-branch>` (`chore(M<N>): mark T<NN> done`; batch all tasks merged in the same wave into one commit). Only the orchestrator edits the task file. Tick an acceptance criterion only after its check has been run and passed; leave any other unticked, with the reason beside it, for the Phase 4 Spec Axis to resolve.
+   - **Record progress in git**: check that the commit title names every task it contains (amend it now if not, before its SHA is recorded), then set the merged task(s) to `done (<sha>)` in the task file and commit it on `<integration-branch>` (`chore(M<N>): mark T<NN> done`; batch all tasks merged in the same wave into one commit). Only the orchestrator edits the task file. Tick an acceptance criterion only after its check has been run and passed, and name that test or command beside the tick, or write `by eye` if nothing automated covers it; leave any other unticked, with the reason beside it, for the Phase 4 Spec Axis to resolve.
    - Update `progress.md` and dispatch newly unblocked frontier tasks.
 5. **Failure Handling**: Never merge failing code. Allow at most one targeted recovery message to the same worker (see [Harness Notes](#harness-notes)); if still blocked, mark `failed`/`blocked`, pause dependents, and ask the user.
 
@@ -116,12 +116,12 @@ Repeat until all tasks are `merged` (or skipped/aborted):
 4. **Context Sync**: Run `/project-context sync` on `<integration-branch>` against `git diff <base>..HEAD` so `docs/ARCHITECTURE.md`, `docs/GLOSSARY.md`, `docs/decisions/`, and `AGENTS.md` reflect what this milestone changed (it commits nothing if nothing drifted).
 5. **Plan & Task Completion Commit**: Once 100% green:
    - If the task-DAG file is repo-tracked (`docs/plans/<slug>/tasks/M<N>-tasks.md` or `docs/tasks/<slug>.md`), mark its header `Status: done` (and completed task statuses) so it serves as accurate read-only history.
-   - If sourced from `<plan-path>#M<N>`, update `<plan-path>` on `<integration-branch>`: set `M<N>`'s `Status` to `done` (in both the Roadmap table and Milestone section), populate `Delivery record` with the date, branch, key commit(s), verification summary, and a one-line **Friction** summary from `progress.md` (counts of gate rejections, redone tasks, critical findings, CI fix attempts, resumes) so the evidence survives after scratch is gone.
+   - If sourced from `<plan-path>#M<N>`, update `<plan-path>` on `<integration-branch>`: set `M<N>`'s `Status` to `done` (in both the Roadmap table and Milestone section), populate `Delivery record` with the date, branch, key commit(s), verification summary, the `/security-check` verdict with the commit it covered, and a one-line **Friction** summary from `progress.md` (counts of gate rejections, redone tasks, critical findings, CI fix attempts, resumes) so the evidence survives after scratch is gone.
    - Commit these doc updates cleanly on `<integration-branch>` so they merge atomically with the milestone's PR (never committing directly to `<base>`).
 
 ## Phase 5 — Delivery Summary & Ship Gate
 
-Present: (1) task-to-commit summary table with clickable links, (2) holistic review findings resolved, (3) the `/security-check` verdict (with any accepted risks), and (4) exact verification/E2E commands and results. Never offer a ship option while the security verdict is `BLOCKED`.
+Present: (1) task-to-commit summary table with clickable links, (2) holistic review findings resolved, (3) the `/security-check` verdict (with any accepted risks), and (4) exact verification/E2E commands and results. Never offer a ship option while the security verdict is `BLOCKED` or missing. A check that wasn't run is not a pass: run it now.
 
 **STOP** and ask the user to choose:
 1. **Full ship (Recommended)**: Push → open PR → wait for CI → merge to `<base>` → drop remote & local branch.
