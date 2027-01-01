@@ -1,8 +1,7 @@
 ---
 name: push-to-cloudflare
-description: Deploy static-asset or Worker web projects to Cloudflare Workers using the pre-authenticated cloudflare MCP server (with Wrangler CLI fallback), starting with a preflight check of required files/config and staging a Cloudflare Preview URL for user review and confirmation before publishing to production. Use whenever asked to deploy, preview, publish, or push a project to Cloudflare Workers.
+description: Push, deploy, publish, upload, or host a web app, site, or game on Cloudflare. Use FIRST, before cf-cli, wrangler, or other Cloudflare skills, whenever the user says "push the web app to Cloudflare", "deploy this to Cloudflare", "put it online", or "put it on my domain". Checks the project, stages a preview URL, and publishes to production only after the user confirms. Not for pushing code to GitHub.
 argument-hint: "[project path]"
-disable-model-invocation: true
 ---
 # Push to Cloudflare Workers (Preflight → Preview → Confirm → Publish)
 

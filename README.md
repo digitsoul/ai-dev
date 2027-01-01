@@ -88,7 +88,7 @@ Once `/plan-project` has written `PLAN.md`, `/auto-deliver` runs the rest of the
 | [`project-status`](./skills/project-status/SKILL.md) | Read-only snapshot: milestone status per plan, in-flight runs and how to resume them, blockers, plan-vs-git drift, backlog size, context health, and exactly one recommended next command. | Monday morning: *"Where are we?"* → `/project-status`. |
 | [`setup-wizard`](./skills/setup-wizard/SKILL.md) | Generates an interactive bash script that walks you through manual steps an agent can't do: third-party dashboards, API keys into `.env`, GitHub CI secrets, one-off cutovers. | M3 needs a Stripe key and an OAuth app → `/setup-wizard`, then run the script yourself. |
 | [`git-commit-and-push`](./skills/git-commit-and-push/SKILL.md) | Stages and commits everything, pulls with rebase, resolves conflicts, and pushes (adds `[skip ci]` for docs-only commits on `main`; never force-pushes). | Quick docs or notes edits outside the milestone flow → *"commit and push"*. |
-| [`push-to-cloudflare`](./skills/push-to-cloudflare/SKILL.md) | Deploys static sites or Workers to Cloudflare: preflight checks → staged preview version with a live Preview URL → promote to production only after your confirmation. *Manual-only in Claude Code.* | After a milestone merges → `/push-to-cloudflare`, check the Preview URL, confirm publish. |
+| [`push-to-cloudflare`](./skills/push-to-cloudflare/SKILL.md) | Deploys static sites or Workers to Cloudflare: preflight checks → staged preview version with a live Preview URL → promote to production only after your confirmation. | Say "push the web app to Cloudflare" or type `/push-to-cloudflare`, check the Preview URL, confirm publish. |
 | [`write-tutorial`](./skills/write-tutorial/SKILL.md) | Turns threads, slides, posts, videos, or docs into a long, verified, copy-pasteable step-by-step tutorial note (Markdown/Obsidian). | *"Turn this X thread about agent token savings into a tutorial note."* |
 | [`colab-operator`](./skills/colab-operator/SKILL.md) | Operates Google Colab runtimes via the `colab` CLI (`google-colab-cli`) in both Claude Code (local OAuth or headless ADC) and Antigravity remote (ADC): provisions CPU/GPU/TPU sessions, runs Python/shell scripts or one-shot jobs, syncs files, handles Drive workarounds, and exports session logs as notebooks. | *"Run this training script on a Colab T4 GPU"* or *"Check my active Colab sessions"* → `/colab-operator`. |
 
@@ -145,7 +145,7 @@ The skills are written in harness-neutral terms, with short **Harness Notes** in
 | Security reviewer (after scanners and any project-defined review) | built-in `/security-review` | bundled `CHECKLIST.md` via a review subagent |
 | Bundled-script directory (`<SKILL_DIR>`) | `${CLAUDE_SKILL_DIR}` | folder the skill was loaded from |
 
-Claude Code also reads the optional `argument-hint` (slash-command autocomplete) and `disable-model-invocation` frontmatter fields. `implement-tasks`, `auto-deliver`, and `push-to-cloudflare` set `disable-model-invocation: true`, so Claude Code runs them only when you type the command. Other harnesses ignore these fields.
+Claude Code also reads the optional `argument-hint` (slash-command autocomplete) and `disable-model-invocation` frontmatter fields. `implement-tasks` and `auto-deliver` set `disable-model-invocation: true`, so Claude Code runs them only when you type the command. Other harnesses ignore these fields.
 
 ## Validation
 
