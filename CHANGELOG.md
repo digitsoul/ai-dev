@@ -2,6 +2,9 @@
 
 Why each skill rule exists. `/lessons-learned improve-skills` adds one line per skill change, with the evidence that motivated it.
 
+## 1.26.0
+- `push-to-cloudflare`: Claude can now start it from a plain request such as "push the web app to Cloudflare". Removed `disable-model-invocation: true`, and the description now opens with the words people use and claims priority over `cf-cli` and `wrangler`. Evidence: in one session the skill was hidden from the model, so `cf-cli` ran instead, and naming the skill in a sentence was refused. Publishing to production still needs the user's confirmation.
+
 ## 1.25.0
 The source project is described without names or links.
 - `implement-tasks`, `auto-deliver`: a milestone can't ship until `/security-check` has run, and the delivery record states its verdict and the commit it covered. Evidence: two milestones in a row were merged without the check, and no record said so. Both skills refused to ship only on a `BLOCKED` verdict, so a check that never ran got through. Run afterwards, the check passed with one low warning.
